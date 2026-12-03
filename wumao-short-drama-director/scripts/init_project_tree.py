@@ -21,7 +21,9 @@ DIRS = [
     "03_storyboard/shots", "03_storyboard/boards",
     "04_feed/segments", "04_feed/compiled",
     "05_qc/machine", "05_qc/quality", "05_qc/consistency",
-    "06_delivery/listing", "06_delivery/cover", "06_delivery/subtitles",
+    "06_delivery/listing", "06_delivery/cover/红果", "06_delivery/cover/抖音",
+    "06_delivery/cover/小红书", "06_delivery/cover/视频号", "06_delivery/cover/B站",
+    "06_delivery/subtitles",
     "07_reports", "_tmp",
 ]
 
@@ -48,7 +50,7 @@ README = """# {name}
 | `03_storyboard/` | 分镜表、故事板图 |
 | `04_feed/segments/SNN/` | **每段一个投产包**：prompt.md + refs.json + SNN.srt + audio_note.md |
 | `05_qc/` | 机检报告、八维体检、跨集一致性台账 |
-| `06_delivery/` | 上架字段、封面、SRT 汇总、12 项自检 |
+| `06_delivery/` | 上架资料（`上架信息.json` + `listing/作品上传信息.txt`）、红果/抖音平台封面、SRT 汇总、12 项自检 |
 | `07_reports/` | 看板与 HTML 报告 |
 | `导演台/` | 导演台**程序**（技能安装，升级会覆盖，⛔ 不手改） |
 | `导演台数据/` | 导演台**数据**：任务 / 镜状态 / 历史快照 / 提交剧本（升级不清空） |

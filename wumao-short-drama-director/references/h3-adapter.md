@@ -16,6 +16,18 @@
 
 > ⛔ 同一集里**不许一半 H3 一半 Seedance**：两条线的音轨与镜头语法无法对齐，混用必穿帮。
 
+> ### 本机 Python 环境（2026-11-26 实测，跑 h3 脚本前必读）
+> `h3_spec.py` / `build_h3_shots.py` 等脚本必须用 **ComfyUI venv** 的解释器：
+> `D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI\ComfyUI\.venv\Scripts\python.exe`
+> 裸 `python`（系统 Python311）的 pip 指向 `D:\trae-python\tools\python`，装包会落到错误环境，
+> 导致 `ModuleNotFoundError: PIL` / `cv2`。preflight：`& $PY -c "import PIL, cv2; print('OK')"`。
+
+> ### 多图锁同一 Subject（2026-11-26 修复）
+> `subject_definitions` 允许一个 Subject 绑定多张锚图（如全身 + 脸锁同一人物），
+> 只要在描述里显式写 `<Picture 1>`、`<Picture 2>`。`h3_spec.py` 已按此解析，
+> 不再强制「Subject 数 = 参考图数」。`refs.json` 的每张图都要被某个 Subject 认领、
+> 且不可重复认领，否则报错。**无显式 Picture 引用时仍按一一对应回退**。
+
 ---
 
 ## 二、官方字段（唯一写法 · 顺序不可调）
@@ -86,6 +98,8 @@ non_diegetic_music: ...
 5. **运镜三要素**：运动类型 + 幅度 + 速度，写成自然英文（`The camera pushes in with small amplitude at slow speed toward ...`），⛔ 不堆成句尾标签。
 6. **画内文字**（招牌/手机屏/弹幕）：放英文双引号 `"原文"` 保留原字，与字幕分开；字幕仍走 SRT，不要求模型画字。
 7. **音频两段**：`overall_soundscape` 1–4 句英文（环境声+物理动作声+非语言人声，不重复对白）；`non_diegetic_music` 1–3 句英文（配器/速度/动态，无配乐写 `N/A`）。
+8. **★ 演绎铁律（2026-12-02 · 权威 `references/h3-performance-direction.md`）**：`<d>` 之前必须先写**身体 → 面部（一个部位）→ 声音（音高/语速/音量/呼吸四选三）**，之后写**后果**；相邻两句台词之间必须有一句**听者回声**（对方视线/呼吸/手/下颌的变化）；`<Subject N> (S1) says, <d>…</d>` 这种零演绎句式**机检 H8 直接 FAIL**。非说话者写 `remains completely silent with his mouth closed, speaking no dialogue`；每段开头写 `Characters and wardrobe, keep identical in every shot:`；画内人数写 `Exactly N people in frame`。
+9. **5.17s 段预算**：开头 ≤1s AIRLOCK（无台词，只做动作）、中段 1–2 句（≤16 字、单句 ≤10 字、台词不跨段）、结尾 ≥1s SETTLE（台词说完、口闭上）；3 句台词一段必乱念（坑 B）。
 
 ### 4.1 其余约束
 
@@ -131,19 +145,28 @@ non_diegetic_music: ...
 
 ---
 
-## 八、机检 H1~H7（`validate_prompt.py --model h3`）
+## 八、机检 H1~H15（`validate_prompt.py --model h3`）
 
 | 码 | 判据 | 处置 |
 |---|---|---|
 | **H1** | 三段（或六段）字段齐备且顺序正确 | FAIL |
 | **H2** | 每个镜头以 `[Shot N]` 起头、序号连续 | FAIL |
-| **H3** | `overall_soundscape` 与 `non_diegetic_music` 非空（无配乐须写 `N/A`） | FAIL |
+| **H3** | `overall_soundscape` 与 `non_diegetic_music` 非空（无配乐写 `N/A`，旧口径 `none` 也放行） | FAIL |
 | **H4** | 非官方裸「」台词缺说话人/语气（旧口径残留检查；官方 `<d>` 台词不触发） | WARN |
-| **H5** | 描述时长与目标时长匹配（4~15s 区间） | FAIL |
+| **H5** | 描述时长与目标时长匹配（3~15s；官方训练区间 4~15s，<4s 只允许无台词插入镜） | FAIL / <4s WARN |
 | **H6** | 出现 Seedance 专有术语（`[SFX:]` / `first_frame` / 七段式栏位名） | FAIL |
 | **H7** | 官方对白格式：出现裸「」台词提示改 `<d>[Chinese]…</d>`；有 `<d>` 时须有 `(S1)` 说话人 ID、台词块非空 | WARN |
+| **H8** | 零演绎：任一 `<d>` 前 160 字符内无音高/语速/音量/呼吸/发声动作词 | **FAIL** |
+| **H9** | 两句 `<d>` 之间无听者回声（视线/呼吸/手/下颌应有反应） | WARN |
+| **H10** | 乒乓球对话：≥3 句台词且彼此间无身体句，或演绎词完全相同 | **FAIL** |
+| **H11** | 缺服装锁：开头无 `wears` / `Characters and wardrobe, keep identical` | WARN |
+| **H12** | 画外音旧句式 `from off-screen`（官方 `says in an off-screen voiceover` + `lips remain completely closed`） | **FAIL** / 缺闭嘴句 WARN |
+| **H13** | 有台词且画面 ≥2 人，但无 `silent / mouth closed / lips closed` 咕哝护栏 | WARN |
+| **H14** | `non_diegetic_music` 写 `None.`/空（官方 `N/A` 或乐器句） | WARN |
+| **H15** | 中文泄漏：`<d>…</d>` 之外任何行含汉字——模型会把它念成台词（坑 A 闸门） | **FAIL** |
 
 > H 码与 C 码**分线判定**：`--model 2.5|2.0` 跑 C 码，`--model h3` 跑 H 码，互不叠加。
+> H8~H15 的「为什么」与处方表见 `references/h3-performance-direction.md §十二/§十三`；H1~H7 字段格式仍以本文为权威。
 
 ---
 
@@ -277,7 +300,7 @@ and white flat shoes, with a single-strap canvas tote bag.
 
 - ComfyUI Desktop 的 `output` / `input` 都在 **`D:/Comfy-Desktop/ComfyUI-Shared/`** 下（不是 `ComfyUI/output`）。
 - **LoadImage 按文件名缓存**：同名文件被覆盖后可能仍读到旧图 → 换图内容时**用新文件名**（如 `h3_liluo_full.png`）。
-- `comfyui-h3-local-runner` 技能 `capture` 要求 graph 内含 `MiniMaxH3DirectorCS` 节点；本机 `custom_nodes` 为空、无任何 Director 节点 → **该技能在本机不可用**，走原生节点直连。
+- ~~`comfyui-h3-local-runner` 技能 `capture` 要求 graph 内含 `MiniMaxH3DirectorCS` 节点；本机 `custom_nodes` 为空~~ → **2026-12-02 复核：已装**（`ComfyUI-MiniMaxH3-Director v1.0.1`，`GET /object_info/MiniMaxH3DirectorCS` 返回 `timeline_data` 等必填项；同包还有 `MiniMaxH3SaveLastFrameCS` / `MiniMaxH3RetakeStitchCS` / `MiniMaxH3EnhancePromptCS` / `MiniMaxH3PreviewOverrideCS`）。导演台「本地 H3 出片」链路 = `h3_spec.py` 出 schema-2 spec → `h3_runner.py submit --director-spec`。**runner 目前只路由 REF2VA**；I2VA 首帧路径 spec 已出 `mode: I2VA` + `first_frame`，但 Director 节点的 `start_frame` 图输入尚未由 runner 接线——首帧链仍走 `MiniMaxH3ImageToVideo(first_frame=…)` 直连（坑 9）。
 - 官方模板 `api_minimax_h3_r2v.json` 用的是云节点 `MinimaxHailuo03ReferenceNode`（需 API key），**不是本地跑法**，照抄会跑不起来。
 
 ### 附：段缝硬承接（D锁① 的本地实现）
@@ -381,6 +404,8 @@ python build_h3_refs.py --root <项目根>
                 "file": "02_assets/characters/图1_李洛.png",
                 "h3_file": "02_assets/h3_refs/h3ref_CHR-001_李洛.png"}}}
 ```
+
+> **兼容（2026-12-03）**：真实工程可能用 `h3-i2v-refs/1.0` 格式 —— `{"schema": "...", "kind": "i2v", "first_frame": "02_assets/keyframes/E01_S01.png", "character_refs": ["02_assets/characters/CHR-001.png"], "scene_ref": "...", "seed": 520101}`（无 `pictures`/`meta` 键）。`director_server.py` 的 `_h3_refs_norm()` 与 `h3_spec.py` 的 `_norm_refs()` 在读取层折算成上面的技能格式（首帧=Picture 1、角色=Picture 2..、场景=末位、`meta.mode=i2v`），只改内存、不动用户文件；折算后 `detect_mode` 认出首帧接线即走 I2VA。投喂稿若写「One continuous … shot」而无 `[Shot N]` 标记，`build_spec` 按单镜兜底（坑 8 一镜到底是推荐路线）。
 
 **自检**：喂错参考图的判据是「换参考图后抽帧人脸 md5 不变」。现在再加一条 —— 生成图里出现**无头身体、飘浮头发、四宫格排版、画面内乱码字幕条**，就是还在喂设定板。
 
@@ -528,4 +553,4 @@ VAEDecode + VAEDecodeAudio → CreateVideo(24fps) → SaveVideo
 
 **实测代价**：定版照 40s/张；首帧 20–40s/张；I2VA 5 秒 64–80s/条。15 镜全片约 23 分钟，与直接 Ref2VA 出 15 镜持平，但脸终于统一了。
 
-配套脚本：`scripts/build_h3_shots.py`（镜头表 → 六段投喂稿 + refs）、项目侧 `_tmp/build_frames_i2v.py`（首帧+I2VA 批跑）、`_tmp/run_i2va.py`（单镜 I2VA）。
+配套脚本：`scripts/build_h3_shots.py` **v2（2026-12-02 演绎引擎）**——镜头表 `04_feed/<ep>_shots.json` v2 契约（`mode` ref2va|i2va / `first_frame` / `arc` / `beat{before,trigger,after}` / `lines[{speaker,text,body,face,delivery,after,echo}]` / `listener_echo` / `silence_before/after` / `offscreen` / `guard`，字段说明见 `h3-performance-direction.md §十`）→ 六段或三段投喂稿 + `refs.json{pictures:{slot:{role,file,h3_file}}, meta}`；`--strict` 把预算警告升级为错误；缺 `delivery` 必报错（不允许零演绎出稿）。`scripts/h3_spec.py` 接受**单镜段**（一镜到底）并自动识别 I2VA（首行指令 + 三段）出 `mode: I2VA` + `first_frame`；参考图优先取 `h3_file`（坑 5）。项目侧 `_tmp/build_frames_i2v.py`（首帧+I2VA 批跑）、`_tmp/run_i2va.py`（单镜 I2VA）。

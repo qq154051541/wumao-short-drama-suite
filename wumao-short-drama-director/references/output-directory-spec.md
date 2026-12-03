@@ -34,8 +34,16 @@
 │   ├── quality/            八维体检报告
 │   └── consistency/        跨集一致性台账（脸/服/景/道/光/声）
 ├── 06_delivery/            交付层
-│   ├── listing/            剧名 / 简介 / 标签 / 集数
-│   ├── cover/              封面图索引与提示词
+│   ├── 上架信息.json       作品字段、校验结果与四平台封面路径
+│   ├── 平台发布资料.json   四平台标题/短标题/描述/标签/封面路径（导演台「平台发布」读取）
+│   ├── listing/
+│   │   └── 作品上传信息.txt  可直接复制到平台表单的纯文本
+│   ├── cover/
+│   │   ├── 红果/           作品封面-700x1000.jpg（7:10）
+│   │   ├── 抖音/           作品封面-720x1080.jpg（2:3）
+│   │   ├── 小红书/         作品封面-1080x1440.jpg（3:4）
+│   │   ├── 视频号/         作品封面-1080x1260.jpg（6:7）
+│   │   └── 其他封面/       分集封面、源图索引等
 │   ├── subtitles/          烧录用 SRT 汇总
 │   └── manifest.md         上架前 12 项自检 + 成片清单
 ├── 07_reports/             看板 / HTML 报告（build_asset_board.py 产物）
@@ -172,7 +180,7 @@ python scripts/check_director_data.py --root <项目目录>
 - 图还没生成**也要写**：导演台会把 `IMAGE_PROMPTS.json` 里有提示词但磁盘无图的条目显示为 `exists:False` 的「待出图」卡片，可点开改词、直接生成。⛔ 不要等图生成后才写提示词。
 - 场景 `prompt` 必须含**母版 + 3×3 九宫格 8 字段**（摄影机矩阵/参考锁定模式/标注降级条款等），角色 `prompt` 必须含**四格无脸+五官10项+Voice Description+负向词**，道具 `prompt` 含四格视角+禁手持+negative prompt。
 - **分镜卡表格列契约**（导演台 `parse_shots_table`）：写进 `04_feed/segments/SNN/prompt.md` 的表格时码列须为纯数字范围 `0-5`（不是 `00:05.000`），列序 ≥6 列：镜号/时码/景别/镜头描述/动作画面/台词，否则 `shot_count=0` 看似无数据。官方 H3 切点 `At MM:SS.mmm` 写在「镜头描述」列里保留。
-- `04_feed/segments/SNN/refs.json` 的 `pictures` 槽位 `file` 填 `IMAGE_PROMPTS.json` 里对应的相对路径，让参考图槽位能点到资产。
+- `04_feed/segments/SNN/refs.json` 的 `pictures` 兼容 Seedance 字典与 H3 列表（契约见 `director-console.md` §4）；槽位 `file` 填 `IMAGE_PROMPTS.json` 里对应的相对路径，让参考图槽位能点到资产。
 
 **人物角色页数据源铁律（2026-11-20 · 治「人物角色页空」）**：
 
@@ -212,6 +220,8 @@ python scripts/check_director_data.py --root <项目目录>
 - `02_assets/` 里的图号与 `《素材接线单》` 编号**双向一致**（M1 编号占位，本包不持图）；
 - `05_qc/consistency/` 与 `redfruit-delivery-spec.md` §六 台账同源，不另立一套；
 - `07_reports/` 只放看板与报告，⛔ 不放交付件。
+
+**上架资料落盘**：`build_upload_assets.py` 固定写 `06_delivery/上架信息.json`、`06_delivery/listing/作品上传信息.txt` 与 `06_delivery/cover/{红果,抖音,小红书,视频号}/` 四张平台封面；四平台文案写 `06_delivery/平台发布资料.json`。平台字段与封面规格只读 `redfruit-delivery-spec.md` 与 `platform-publishing-specs.json`，目录规范不重复定义数值；已有输出默认不覆盖，只读复核用 `--validate-only`。
 
 ---
 

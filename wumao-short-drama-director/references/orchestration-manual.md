@@ -64,10 +64,11 @@
 | 触发类别 | 触发条件（成立即必读） | 必须读取的文件 |
 |---|---|---|
 | **工程 · 目录与导演台** | 每个新任务 P0 开工 / 交付前验收 | `references/output-directory-spec.md` + `init_project_tree.py --check`；另按项目导演台既有安装/接入说明执行安装 check，登记每项目独立导演台实际状态（目录检查不等于导演台安装通过） |
+| **★ 工程 · 导演台前端排版** | 改 `scripts/director_ui.html` / `director_server.py`（新增或改动任何 `<video>` 渲染点、播放器样式、flex 布局），或用户反馈「视频超出窗口 / 播放器变形 / 页面横向溢出」 | `references/director-console.md` §九·补二「播放器排版铁律」—— 竖屏片（9:16）播放器必须带 vh 兜底高度上限 + `object-fit:contain` + `width/height:auto`；禁 `width:100%` 不限高；禁 `max-height:100%` 依赖 auto 高度包含块；flex 容器补 `min-height:0`；6 处渲染点登记在案。改完跑 `scripts/test_director_ui_contract.py` + `scripts/check_package.py`，再 `python scripts/install_director_console.py --root <项目>`（再 `--check`）同步项目，否则页面跑旧代码 |
 | **工程 · 看板** | 需要展示或盘点全部资产 | `build_asset_board.py` → 07_reports/board.html |
 | **元 · 吸收** | 发现外部好点子、准备改进本包 | `references/skill-evolution-protocol.md` + `absorb_candidate.py` |
 | **模型 · H3** | A 锁选 ③ MiniMax-H3 | `references/h3-adapter.md`（官方三段/六段字段 + 原生音频 + SRT；机检 `--model h3` → H1~H6） |
-| **交付 · 上架** | P5 交付 / 上架前验收 / 需要 9:16 安全区与字幕规格 | `references/redfruit-delivery-spec.md`（12 项自检 + 跨集一致性台账） |
+| **交付 · 上架** | P5 交付 / 上架前验收 / 用户要作品名称、简介、更新状态、AI 标识或红果/抖音封面 | `references/redfruit-delivery-spec.md`（唯一权威：表单字段、12 项自检、跨集一致性台账、双平台封面规格）；生成或复核资料时运行 `scripts/build_upload_assets.py`，覆盖前确认 `--overwrite`，交付前跑 `--validate-only` 并实际查看两张封面 |
 | **锁 · B** | B 锁画幅锁定 | `references/aspect-ratio-adaptation.md` |
 | **锁 · D** | D 锁 ④ 技巧型转场选用 | `references/creative-transition-library.md` |
 | **锁 · I（画风锁）** | 用户启用画风锁 | `references/style-bible/` 8 份全读：`style-lock-protocol.md` → `director-to-prompt-protocol.md` → `director-param-library.md` → `style-prefix-blocks.md` → `director-style-catalog-74.md` → `style-fit-and-combat-matrix.md` → `style-archetype-taxonomy.md` → `style-bible-spec.md` |

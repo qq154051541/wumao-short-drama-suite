@@ -1,7 +1,7 @@
 ---
 name: wumao-short-drama-director
-version: "1.1.0"
-description: "给 AI 助手执行的**中文短剧**工业化导演系统（范围限制：只做普通话对白 + 简体字幕的竖屏短剧，不接英文剧/广告片/PREVIS）：把「一句话想法」或「一本小说」压成按 Seedance 七段式中文提示词或 MiniMax-H3 独立英文字段编排投喂稿，并用机检与人工复核降低跨镜头穿帮。1 个总控 + 10 个专项子技能 · 61 份规则库 · 429 条成品提示词 · C1~C41 合规机检。触发：写短剧剧本、小说改编、分集大纲、分镜脚本、人物立绘与九宫格场景图提示词、打戏分镜、投喂稿、出稿自检。"
+version: "1.2.0"
+description: "给 AI 助手执行的**中文短剧**工业化导演系统（范围限制：只做普通话对白 + 简体字幕的竖屏短剧，不接英文剧/广告片/PREVIS）：把「一句话想法」或「一本小说」压成按 Seedance 七段式中文提示词或 MiniMax-H3 独立英文字段编排投喂稿，并用机检与人工复核降低跨镜头穿帮。1 个总控 + 10 个专项子技能 · 62 份规则库 · 429 条成品提示词 · C1~C41 合规机检。触发：写短剧剧本、小说改编、分集大纲、分镜脚本、人物立绘与九宫格场景图提示词、打戏分镜、投喂稿、出稿自检、上架资料、作品名称与简介、红果/抖音/小红书/视频号/B站封面与标题描述、红果每集≥2分钟时长硬约束、导演台平台发布视图、上架前验收。"
 ---
 
 # Wumao Short-Drama Director · 中文短剧工业化导演系统（四层纵深架构 · 1 总控 + 10 子技能）
@@ -28,7 +28,7 @@ description: "给 AI 助手执行的**中文短剧**工业化导演系统（范�
 >
 > **怎么用**：直接说需求，总控自动路由；动手前会弹「五道前置锁＋画风锁」让你勾，勾完再开工。
 
-**版本 1.1.0** · 导演台 **1.4.0** · 1 总控 + 10 个专项子技能 · 61 份规则库 · 429 条成品提示词 · **现行唯一版本口径**（沿革见 `CHANGELOG.md`）。
+**版本 1.2.0** · 导演台 **1.7.0** · 1 总控 + 10 个专项子技能 · 62 份规则库 · 429 条成品提示词 · **现行唯一版本口径**（沿革见 `CHANGELOG.md`）。
 
 ## 能力与阶段速查
 
@@ -57,7 +57,7 @@ description: "给 AI 助手执行的**中文短剧**工业化导演系统（范�
   落地物：`<项目>/导演台/`（后端 + 两个前端 + 连续性校验 + H3 剧本转换 + 使用说明）+ 项目根 `启动导演台.bat` + `00_source/PROJECT_INFO.json` 模板（仅缺失时创建）+ `<项目>/导演台数据/`（任务、镜状态、历史快照、提交剧本）。**目录与文件一律用中文直述用途**，不手改、不让用户自己复制。`/建目录` 已内置该步，无需重复。⛔ 禁止只在本机某个项目里手工放过一次就算完。交付前 `--check` 必须通过（落后于技能版本 = 未落地）。
 - **范围限制：只做中文短剧（★ 2026-11-18 用户裁定）**：普通话对白 + 简体字幕 + 竖屏 9:16 连续短剧（单集 45~120 秒）。⛔ 不接英文/外语剧、出海多语本地化、长剧与电影剧本、广告片/宣传片、纯 MV、纯 PREVIS 特效预演。超出范围**当场说明并停手**，不要改造成"看起来像短剧"再套流程。项目侧以 `PROJECT_INFO.json` 的 `language`（默认 `zh-CN`）/ `form`（默认「中文短剧」）声明；导演台总览显示范围徽章，`language` 被改成非中文时拒绝出片。完整边界见文首「⛔ 适用范围」。
 - **四层纵深**：L0 总控 `wumao-short-drama-director` → L1 决策层 `sd-decision-engine` → L2 生产层（`sd-recon-engine` / `sd-script-engine` / `sd-asset-engine` / `sd-storyboard-engine` / `sd-combat-engine` / `sd-xuanhuan-engine` / `sd-real-engine`，共 7 个）→ L3 交付层（`sd-feed-engine` / `sd-qc-engine`）。
-- **共享权威**：锁系统〇节、**素材形态 `references/asset-delivery-modes.md`**、七段式 `model-adapters.md` §5、**画风锁知识库 `references/style-bible/`（方案通称 F 锁）**、**场面调度 `references/blocking-direction.md`**、**成片穿帮防治 `references/blooper-prevention-playbook.md`**、**群像行为调度 `wumao-short-drama-director/references/crowd-behavior-direction.md`（★ P7 新增 · 群像行为层唯一权威）**、**故事板图 `sd-storyboard-engine/references/storyboard-sheet-template.md`**、**剧情分镜格（推演宫格 · 条件必出）`sd-storyboard-engine/references/plot-deduction-grid.md`**、**预演故事板（P4.5 · 交付附件 · 只出提示词不出图）`sd-storyboard-engine/references/p45-previs-storyboard.md`**、**61 份规则库（含 style-bible 画风锁知识库 8 份）**、`scripts/` 机检全家桶（`validate_prompt.py` C1~C26，**含增量主码 C27a~d 对话戏节奏与台词密度下限 / C28a~c 台词机械化探测 / C29 资产状态偏离 / C30a~d 外挂指纹与跨阶段交接探针 / C31 交付契约门 / C32 画面段最低三要素 / C33 焦段 / C34 资产段 / C35 多人物镜层次 / C36 连续动作 / C37 背景多人同动 / C38 段间桥接 / C39 竖屏空镜 / **C40 群像行为缺失（条件触发 · C25b 的正面对偶）**（编号不重排）**；`style-lock-ladder.py` / `style-lock-recommend.py` 画风锁引擎；`check_package.py` 包级自检；`sd-feed-engine/scripts/gate_check.py` 投喂层闸门含素材形态一致性）。**权威归属表见 §一「现行规则域总览 · 唯一权威归属表」**。子技能路由表见「五、多技能套装路由」。
+- **共享权威**：锁系统〇节、**素材形态 `references/asset-delivery-modes.md`**、七段式 `model-adapters.md` §5、**画风锁知识库 `references/style-bible/`（方案通称 F 锁）**、**场面调度 `references/blocking-direction.md`**、**成片穿帮防治 `references/blooper-prevention-playbook.md`**、**群像行为调度 `wumao-short-drama-director/references/crowd-behavior-direction.md`（★ P7 新增 · 群像行为层唯一权威）**、**故事板图 `sd-storyboard-engine/references/storyboard-sheet-template.md`**、**剧情分镜格（推演宫格 · 条件必出）`sd-storyboard-engine/references/plot-deduction-grid.md`**、**预演故事板（P4.5 · 交付附件 · 只出提示词不出图）`sd-storyboard-engine/references/p45-previs-storyboard.md`**、**62 份规则库（含 style-bible 画风锁知识库 8 份）**、`scripts/` 机检全家桶（`validate_prompt.py` C1~C26，**含增量主码 C27a~d 对话戏节奏与台词密度下限 / C28a~c 台词机械化探测 / C29 资产状态偏离 / C30a~d 外挂指纹与跨阶段交接探针 / C31 交付契约门 / C32 画面段最低三要素 / C33 焦段 / C34 资产段 / C35 多人物镜层次 / C36 连续动作 / C37 背景多人同动 / C38 段间桥接 / C39 竖屏空镜 / **C40 群像行为缺失（条件触发 · C25b 的正面对偶）**（编号不重排）**；`style-lock-ladder.py` / `style-lock-recommend.py` 画风锁引擎；`check_package.py` 包级自检；`sd-feed-engine/scripts/gate_check.py` 投喂层闸门含素材形态一致性）。**权威归属表见 §一「现行规则域总览 · 唯一权威归属表」**。子技能路由表见「五、多技能套装路由」。
 
 > ⚠️ **④ 的病灶与修法（务必理解，否则会改回去）**：「资产图册＝唯一事实来源」与「无图不进分镜」＋ 本包自身「默认只出提示词、不调出图工具」铁律——**三者并存 → 执行者要么卡死、要么假装通过**。而**用户的真实工作流是「拿提示词去平台自己跑图、图不回传」**——这类流程中，图可始终留在用户的平台。**因此「图片入库」从「前置阻塞条件」降级为「可选的登记动作」**，并设 M0/M1/M2 三形态与《素材接线单》作为其正向替代物。
 
@@ -78,9 +78,13 @@ description: "给 AI 助手执行的**中文短剧**工业化导演系统（范�
 
 总控按 P0~P5 编排文本并完成出稿检验，提交可审阅项目和导演台。静态分镜看板按 C 锁交付，P4.5《预演故事板》按契约独立交付提示词。导演台按当前输入版本签审后，取得明确授权再本地优先生成小样并验片。
 
-**导演台审阅闭环（1.4 系）**：除原有六视图外，使用「生产看板」定位待审、已通过、已过期、待修改的段；在段详情逐镜批注、解决待办并按当前输入版本签审；用「分镜节奏预演」审看文字分镜的节奏。签审绑定提示词、连续性账本、参考图配置与实际图片内容，改动后必须重新审阅；历史镜状态 `ok` 不代表签审通过。批注与签审只写项目 `导演台数据/审阅记录.json`，保存与签审都不触发生成，预演不是已生成视频。唯一规范见 `references/director-console.md` §十三。
+**导演台审阅闭环（1.5/1.6 系）**：除原有六视图外，使用「生产看板」定位待审、已通过、已过期、待修改的段；在段详情逐镜批注、解决待办并按当前输入版本签审；用「分镜节奏预演」审看文字分镜的节奏。签审绑定提示词、连续性账本、参考图配置与实际图片内容，改动后必须重新审阅；历史镜状态 `ok` 不代表签审通过。1.5 版补齐独立未保存域、切段/离开保护、保存防覆盖、键盘与焦点、异步状态、窄屏抽屉和模态焦点闭环；**1.6 版新增「平台发布」视图**（小说原名 + 红果/抖音/小红书/视频号标题、描述、标签、各尺寸封面与规格自检，只读展示与复制，不发布）。批注与签审只写项目 `导演台数据/审阅记录.json`，保存与签审都不触发生成，预演不是已生成视频。唯一规范见 `references/director-console.md` §十三。
+
+**导演台 1.7（2026-12-02 · 完美适配本地 MiniMax-H3）**：① **两档出片**——试片 `draft`（0.4MP/4 步/挂 LoRA ≈1–2 分钟）与成片档 `final`（全分辨率/20 步/不挂 LoRA ≈5–8 分钟，须二次确认）；② **批量授权队列**——`authorized:true` + 理由 ≥4 字 + 单次上限 `h3.batch_cap`（默认 6）+ 逐段预检 + 串行 worker，界面不提供无人值守全自动批量；③ **抽帧 QC 网格 + 本地 ASR 复检**（faster-whisper 只读本地模型，绝不自动下载；模型缺失明确提示人工听音轨）；④ **帧级批注**（点播放器取时间码，`导演台数据/批注/<seg>.json`）；⑤ **三联对比**（参考图 / 重生成版 / 正式版）+ **版本条**（final/draft 标签）+ **投喂规格预演**（干跑不提交）；⑥ **GPU/队列状态**只读展示 + **全套快捷键**（`?`/`←→`/`1–8`/`Space`/`r`/`Shift+R`/`g`/`p`/`n`）。规则见 `references/director-console.md` §十四~§二十。
 
 **导演台是这条管线的交付前提，不是可选项**：进入 P0 建目录时就把导演台铺进项目根（`install_director_console.py`，`/建目录` 已内置）；此后每完成一批剧本/资产/分镜，都要让导演台能读到最新数据。**用户拿到的是"可审阅的项目目录 + 双击就开的导演台"，而不是一堆散落文件**。
+
+**★ 改导演台前端前必读（2026-11-29 用户实测「视频超出窗口了」固化）**：短剧成片是 **9:16**，前端播放器若按宽度撑高（`width:100%`）会把高度算成容器宽 × 1.78 顶出窗口；`max-height:100%` 在高度为 `auto` 的包含块上**静默失效**（同样写 100% 却照样溢出）。铁律见 `references/director-console.md` §九·补二「播放器排版铁律」：每条 `<video>` 规则必须带 **vh 兜底高度上限** + `object-fit:contain` + `width/height:auto`，flex 容器补 `min-height:0`，6 处渲染点登记在案。**互锁两道**：前端契约回归 `test_director_ui_contract.py::test_video_players_are_bounded_to_viewport` + 包检 `[E*40]`；改完必须 `install_director_console.py --root <项目>` 同步到项目（否则页面跑旧代码）。
 
 **⛔ 用户不需要知道、也不需要手动调用任何子技能。** 下列 10 个子技能（sd-decision-engine / sd-recon-engine / sd-script-engine / sd-asset-engine / sd-storyboard-engine / sd-combat-engine / sd-xuanhuan-engine / sd-real-engine / sd-feed-engine / sd-qc-engine）是**总控的内部专业分工**——拆开只是为了让每块领域规则独立、清晰、互不污染（也让"只要打戏模块"或"只要音乐模块"的人能单独拿走那个包）。**全流程用户：只说需求，其余交给总控。** 子技能既不会要求你手动切换，也不会额外增加操作步骤。
 
@@ -92,7 +96,7 @@ description: "给 AI 助手执行的**中文短剧**工业化导演系统（范�
 > 3. **交付前跑一次总质检（P14 判据级去重 · 2026-11-03 用户裁定）**：质检**只跑一遍**——Seedance 每稿只运行一次 `sd-feed-engine/scripts/gate_check.py <稿.md> --model <版本> --aspect 9:16`，会同时给出「投喂层闸门」与「C 系机检」结果（内部调用 `validate_prompt.py`，不得另行重复运行）；随后**再加跑** `python scripts/audit_contract.py <稿件.md>` 核销契约（这一层查的是"该交的东西交没交"，与语法判据不重叠）。⛔ 严禁把同一判据在不同工具里反复检查后互相"复审"，也严禁拿「机检全绿」当「任务完成」——契约未核销 = 未交付。
 
 > 💰 **【预算铁律：先报账 · 单批 ≤8k · 按结构切批 · 落盘即续】（2026-10-18 新增 · 专治「长流程跑着跑着开始敷衍」）**：
-> **病灶先认清（否则会修错地方）**：全包 144 个 Markdown 文件 / 125.4 万字符（≈78 万 token 当量），**单是总控本文件就 7.8 万字符（≈4.9 万 token）**。所以「装不下」永远发生在**输入侧**，「敷衍」则发生在**输出侧的第 8k 字以后**——⛔ **别把 128k 当单次输出上限**（那是上下文窗口，读入+历史+输出共用）；⛔ **也别指望模型自己数 token**（中文 1 字 ≈ 1–1.5 token，自估误差可达 50%，算账本身就烧额度）。
+> **病灶先认清（否则会修错地方）**：全包 145 个 Markdown 文件 / 126.0 万字符（≈78 万 token 当量），**单是总控本文件就 7.8 万字符（≈4.9 万 token）**。所以「装不下」永远发生在**输入侧**，「敷衍」则发生在**输出侧的第 8k 字以后**——⛔ **别把 128k 当单次输出上限**（那是上下文窗口，读入+历史+输出共用）；⛔ **也别指望模型自己数 token**（中文 1 字 ≈ 1–1.5 token，自估误差可达 50%，算账本身就烧额度）。
 > 1. **报账制（开工第一步 · 与五道锁同批完成）**：先报「阶段 → 预计批数 → 每批字数」，由 `python3 scripts/slice_context.py --estimate --stage <P#> --combat <R1~R3> --model <2.5|2.0> --mode <M0~M2>` 出数，**禁止心算**。报完账再动笔；批数与用户预期不符时当场对齐，别写到一半才说"篇幅太大"。
 > 2. **读入侧只读切片**：每阶段**只读 `slice_context.py` 切出的清单**，禁止通读全包、禁止一次加载多个阶段原文；同一份成稿全文**只载入一次**，下游靠落盘产物 + 《连续性台账》接力，⛔ 不靠"我再复述一遍"接力（复述＝双倍烧 token + 引入漂移）。
 > 3. **输出侧单批 ≤8000 token（约 1.2 万汉字）**：越过 8k 后段必然开始套模板——写「同上」「其余同理」「省略若干条」「格式参照前文」，**这就是用户体感里的"AI 偷懒"**。接近上限**主动切批**，不等截断、不等用户发现。
@@ -157,7 +161,7 @@ P3 调度与分镜生成、P4 投喂生成、导演台编辑和重生成前，�
 ### A · 模型版本三选一：Seedance 2.5 / Seedance 2.0 / MiniMax-H3
 
 - **用户必须明确选择（三选一）：① Seedance 2.5 / ② Seedance 2.0 / ③ MiniMax-H3**：
-  - **③ MiniMax-H3** = 进入 **`references/h3-adapter.md`**：官方**三段**（`integrated_multimodal_description` / `overall_soundscape` / `non_diegetic_music`）或**六段**（Ref2VA）字段、**英文技术正文 + 普通话对白 + 简体中文字幕**、**原生音轨（对白/环境/配乐一体）**、单段 **4~15 秒**、机检走 **H1~H6**；⛔ 选 H3 就**不许出现七段式栏位名与 `[SFX:]`/首尾帧术语**，反之亦然（两条线互斥、禁止混写）。**本机出片前必过 §十一 七个坑**：①`ref_image_N` 前缀 ②`length` 步进 ③服装写进 prompt ④⚠️**ContextWindows 已弃用（2026-11-23 推翻）**——长段挂窗口虽消网格但致台词/画面重复，**现行唯一路线＝5 秒段（124帧/4步/不挂窗口）+ lanczos 超分**，详见坑4 修正说明 ⑤**不能把设定板当参考图（跑 `scripts/build_h3_refs.py` 派生单图；从四格板裁身份锚点的方法见 `references/h3-production-pitfalls.md` 坑 D）** ⑥**AddGuide 只给同机位连续段** ⑦**每段出场人物都要有自己的 refs 条目**；站位/开门/镜序写法见该节「空间锁三层」。**★ 音轨与规模化出片的六个坑（中文指令被念、重复语音、ASR 复检、锚点裁切、ASS 拆行、编排）见 `references/h3-production-pitfalls.md`（出片前/后检查清单必跑）**
+  - **③ MiniMax-H3** = 进入 **`references/h3-adapter.md`**：官方**三段**（`integrated_multimodal_description` / `overall_soundscape` / `non_diegetic_music`）或**六段**（Ref2VA）字段、**英文技术正文 + 普通话对白 + 简体中文字幕**、**原生音轨（对白/环境/配乐一体）**、单段 **4~15 秒**、机检走 **H1~H15**；⛔ 选 H3 就**不许出现七段式栏位名与 `[SFX:]`/首尾帧术语**，反之亦然（两条线互斥、禁止混写）。**本机出片前必过 §十一 七个坑**：①`ref_image_N` 前缀 ②`length` 步进 ③服装写进 prompt ④⚠️**ContextWindows 已弃用（2026-11-23 推翻）**——长段挂窗口虽消网格但致台词/画面重复，**现行唯一路线＝5 秒段（124帧/4步/不挂窗口）+ lanczos 超分**，详见坑4 修正说明 ⑤**不能把设定板当参考图（跑 `scripts/build_h3_refs.py` 派生单图；从四格板裁身份锚点的方法见 `references/h3-production-pitfalls.md` 坑 D）** ⑥**AddGuide 只给同机位连续段** ⑦**每段出场人物都要有自己的 refs 条目**；站位/开门/镜序写法见该节「空间锁三层」。**★ 音轨与规模化出片的六个坑（中文指令被念、重复语音、ASR 复检、锚点裁切、ASS 拆行、编排）见 `references/h3-production-pitfalls.md`（出片前/后检查清单必跑）**
   - **① Seedance 2.5 / ② Seedance 2.0** = 进入下方 Seedance 契约（**两版语法彻底分开、禁止混写**；锁定 2.5 时还追加「参考模式二选一」）；
 - **未指定时，唯一正确动作是停下询问用户**，禁止以任何理由默认选版——**三选一之中没有任何一项可以作为默认值**；
 - 锁定后全流程（提示词语法 / 投喂封装 / 参考图 / 音效 / 首尾帧）一律按该版本契约执行，**禁止混写**；
@@ -285,7 +289,7 @@ P3 调度与分镜生成、P4 投喂生成、导演台编辑和重生成前，�
 
 ## 一、 系统架构与专业规则库索引
 
-> **本节只做「有什么、谁说了算」两件事。** 完整 61 份规则库的**读取时机**见 §五《按需规则文件 · 触发条件台账》；**权威归属**见下表。⛔ 别在本节找规则内容——本节不含任何判据。
+> **本节只做「有什么、谁说了算」两件事。** 完整 62 份规则库的**读取时机**见 §五《按需规则文件 · 触发条件台账》；**权威归属**见下表。⛔ 别在本节找规则内容——本节不含任何判据。
 
 ```text
 skills/wumao-short-drama-director/          # L0 总控
@@ -308,17 +312,18 @@ skills/wumao-short-drama-director/          # L0 总控
 │   ├── gen_asset_image_tables.py     # bank → 资产出图 md 表格回填（幂等）
 │   ├── gen_expression_motion_tables.py  # bank → 短语 md 表格回填（幂等）
 │   ├── init_project_tree.py          # 项目目录初始化（幂等 / --check / --self-test）
+│   ├── build_upload_assets.py        # 上架字段/时长硬约束校验 + 五平台多尺寸封面本地生成（不上传 / 防覆盖 / --self-test）
 │   ├── build_asset_board.py          # 静态资产看板（分类 / 搜索 / 单文件 HTML）
 │   ├── director_server.py            # 导演台后端
 │   ├── director_ui.html              # 导演台前端
 │   ├── h3_spec.py                    # 单段投喂包 → H3 本地运行器规格
 │   ├── build_h3_refs.py              # 设定板 → H3 出片单图参考（人物正脸 / 场景单格 / 去标题条模糊）
 │   ├── sync_prompt_md.py             # prompt.txt → prompt.md 分镜卡（幂等，防两份手写不同步）
-│   ├── check_director_data.py        # 导演台四视图数据落盘自检 D1~D8（交付前必跑）
+│   ├── check_director_data.py        # 导演台四视图数据落盘自检 D1~D11（交付前必跑）
 │   ├── install_director_console.py   # 同步项目导演台、数据目录与启动脚本
 │   ├── absorb_candidate.py           # 外部点子结构化初筛（只产候选）
 │   └── test_*.py                     # 回归自测
-└── references/                       # 61 份规则库
+└── references/                       # 62 份规则库
     ├── style-bible/                  # 画风锁知识库 8 份（锁规程/转译/参数/成品块/74 组目录/适配矩阵/六原型/交付规范）
     ├── ★ asset-first-pipeline.md     # P0~P5 唯一生产顺序 + A0~A3 依赖分级
     ├── ★ asset-delivery-modes.md     # 素材存在形态 M0/M1/M2 + 接线单 + 文字锁 + 门禁改判表
@@ -343,9 +348,11 @@ skills/wumao-short-drama-director/          # L0 总控
     ├── ★ novel-to-shortdrama-adaptation.md   # 小说→短剧改编引擎（剧情理解三层 / 爽点表 / 每集钩子矩阵 / 6 条冲突裁决）
     ├── ★ character-visual-style-lock.md      # 角色造型风格锁（L1~L4 男女同档配对 / 定妆九槽位 / 公开穿搭图造型参考采集）
     ├── ★ prompt-quality-enhancement.md         # 提示词质量增强层（八维模型 / 枚举式节拍骨架 / 6 条冲突裁决 · 引擎 scripts/prompt_quality_audit.py）
-    ├── ★ h3-adapter.md                      # MiniMax-H3 适配层（官方三段/六段 · 原生音频 · SRT · 机检 H1~H6）
+    ├── ★ h3-adapter.md                      # MiniMax-H3 适配层（官方三段/六段 · 原生音频 · SRT · 机检 H1~H15）
+    ├── ★ h3-performance-direction.md        # H3 演绎导演法（情绪曲线 · 文戏/武戏 · 听者回声 · H8~H15）
     ├── ★ h3-production-pitfalls.md          # H3 出片实战排坑（音轨污染/ContextWindows弃用/ASR复检/锚点裁切/ASS拆行/规模化编排 · 出片前后检查清单）
-    ├── ★ redfruit-delivery-spec.md          # 红果交付规格（9:16 安全区 / 字幕 / 电平 / 上架字段 / 跨集一致性）
+    ├── ★ redfruit-delivery-spec.md          # 上架唯一权威（作品字段 / 简介字数 / 单集≥2分钟硬约束 / 五平台多尺寸封面 / 自检 / 跨集一致性）
+    ├── ★ platform-publishing-specs.json     # 五平台发布规格机读数据源（标题/描述/封面/时长门槛/来源，安装时铺到项目 导演台/）
     ├── ★ output-directory-spec.md       # 输出目录规范（00_source~07_reports / 每段一个投产包）
     ├── ★ skill-evolution-protocol.md      # 自成长协议（六步闭环 / 5 问评分卡 / 开源闭源双轨）
     ├── ★ wenxi-micro-expression.md / dialogue-doctor-7d.md / dialogue-speed-check.md
@@ -361,7 +368,7 @@ skills/wumao-short-drama-director/          # L0 总控
 
 | 层 | 技能 | 职责一句话 |
 |---|---|---|
-| **L0** | `wumao-short-drama-director` | 总控：五道锁 / 素材形态 / 61 份规则库 / 七段式 / 机检门位 / P0~P2 门禁 |
+| **L0** | `wumao-short-drama-director` | 总控：五道锁 / 素材形态 / 62 份规则库 / 七段式 / 机检门位 / P0~P2 门禁 |
 | **L1** | `sd-decision-engine` | 情境映射 E01~E15 + 80/15/5 权重 + 情绪锚点表 + 构图雷区 A/B 双态白名单 |
 | **L2** | `sd-recon-engine` | 素材采风（〇·1 锁 ③④）：信源分级 + 采风四步 + 对标情报卡十三项 + 证据纪律 |
 | **L2** | `sd-script-engine` | 剧本：六阶段链 + 反捧杀 + 创作笔记 + 五视角审稿 + 会诊警报 + 台词七维 + 节奏矩阵 |
@@ -413,12 +420,15 @@ skills/wumao-short-drama-director/          # L0 总控
 | **34** | **小说 → 短剧改编（改编决策域）** | **`references/novel-to-shortdrama-adaptation.md`** | 〇·1 锁 = ② 改编时必读。剧情理解三层（事件图谱 / 全书关系图谱 / 多线时间线）+ 改编值四问 + 来源三分法；爽点表 `PAY-<N>` 驱动的主动取舍（先留爽点→先删线→后合并→高光前置落审计）；爽点五要件 + 六格矩阵 + 8 类爽感配比；每集钩子矩阵七列与强悬念留存位；**6 条与本包铁律的冲突裁决**（禁照搬外部 90~120 秒单集 / 禁「增加爽点」当指令 / 付费卡点转语义 / 术语禁进 P4）。**分工**：六阶段链归 `sd-script-engine`，钩子账归 `episode-planning.md`，12 节拍归 `emotion-beat-curve.md`；本文件只补「留什么砍什么、爽在哪一秒」 |
 | **35** | **角色造型风格锁（造型层）** | **`references/character-visual-style-lock.md`** | 小说人物转可视形象、妆发服装风格、男女主同档时必读。L1~L4 四档 × 八维度**男女同档配对** + 定妆五段式九槽位 + 全剧五项统一与 T1/T2/T3 层级差。**★ 造型参考（用户裁定 P18）**：允许用自备参考图**公开服装图片**作人物形象与服装参考（采集器 自备参考图工作流 + 实测参考卡）；产出为虚构角色，⛔ 真人原图不上传视频模型（`SKILL.md` H 节平台限制）。**分工**：I 画风锁 `style-bible/` 管镜头光影、四格板字段归 `sd-asset-engine`、亲缘推导归 `character-lineage-and-sheets.md`；本锁只管造型取值，⛔ 造型全文不进 P4 投喂稿 |
 | **36** | **提示词质量增强（质量层 · 模型无关）** | **`references/prompt-quality-enhancement.md`** | ★ 从 公开成片样本复算归纳：**八维质量模型 D1~D8**（锚定清单 / 每镜新信息 / 节拍骨架 / 因果运镜 / 声音同步 / 物理交互边界 / 跨切继承 / 收束态）+ 四条反模式 + 枚举式节拍骨架 + **6 条硬冲突裁决**（篇幅 / 英文字段名 / 硬切语法 / 负向块 / 参数锚点 / 成稿版权）+ 迭代法；引擎 `scripts/prompt_quality_audit.py`（**只建议不改稿、不判 FAIL**）。**分工**：合规归 `validate_prompt.py` 的 C 码与本清单，七段式归 `model-adapters.md` §5，成品短语归三份 bank；本文件只管「合规之外还缺什么」。⛔ **H3 走独立适配层 `references/h3-adapter.md`**（字段 / 音轨 / 字幕与 Seedance 不通用），不得把 H3 字段混进 Seedance 稿 |
-| **37** | **MiniMax-H3 适配（模型线 ③）** | **`references/h3-adapter.md`** | 官方三段/六段字段（`integrated_multimodal_description` / `overall_soundscape` / `non_diegetic_music`；Ref2VA 再加 `subject_definitions`/`summary`/`retention_analysis`/`detailed_description`）+ 五种输入模式（T2VA/I2VA/FL2VA/L2VA/Ref2VA）+ **原生音频**（对白写进描述、音效绑动作、配乐标进出点）+ **字幕由音轨反推 SRT**（画面禁画字）+ 与七段式的映射表 + 6 条冲突裁决 + 机检 **H1~H6**。**分工**：七段式归 `model-adapters.md` §5（Seedance 专用），**H3 与它互斥**；⛔ 两条线的字段不得混写。**★ 出片实操排坑归 `references/h3-production-pitfalls.md`**（音轨污染的六段式修复 / ContextWindows 长段重复语音已弃用改 5 秒段 / 逐段 ASR 复检 / 四格板裁身份锚点 / ASS 长台词拆行 / 数据驱动+试片闸门+无人值守编排），本表 37 只管字段格式，不管跑起来之后的坑 |
+| **37** | **MiniMax-H3 适配（模型线 ③）** | **`references/h3-adapter.md`** | 官方三段/六段字段（`integrated_multimodal_description` / `overall_soundscape` / `non_diegetic_music`；Ref2VA 再加 `subject_definitions`/`summary`/`retention_analysis`/`detailed_description`）+ 五种输入模式（T2VA/I2VA/FL2VA/L2VA/Ref2VA）+ **原生音频**（对白写进描述、音效绑动作、配乐标进出点）+ **字幕由音轨反推 SRT**（画面禁画字）+ 与七段式的映射表 + 6 条冲突裁决 + 机检 **H1~H15**。**分工**：七段式归 `model-adapters.md` §5（Seedance 专用），**H3 与它互斥**；⛔ 两条线的字段不得混写。**★ 出片实操排坑归 `references/h3-production-pitfalls.md`**（音轨污染的六段式修复 / ContextWindows 长段重复语音已弃用改 5 秒段 / 逐段 ASR 复检 / 四格板裁身份锚点 / ASS 长台词拆行 / 数据驱动+试片闸门+无人值守编排），本表 37 只管字段格式，不管跑起来之后的坑 |
 | **37b** | **H3 出片实战排坑（出片域 · 2026-11-24 实跑回写）** | **`references/h3-production-pitfalls.md`** | 末日求生短剧 E01~E10（246 段）实证：**坑 A** 中文 prompt/工程指令被念成台词（六段英文+`validate()` 闸门）→ **坑 B** ContextWindows 长段致台词画面重复（推翻 h3-adapter 坑4 推荐，改 5 秒段无窗口+超分）→ **坑 C** QC 只查台词命中不够、必须逐段 ASR 复检（RMS 停顿判据对 H3 环境音全误报）→ **坑 D** 四格板裁身份锚点 → **坑 E** ASS 长台词拆行 → **坑 F** 数据驱动引擎+试片闸门+多集无人值守编排。含**出片前/后检查清单**。⛔ 与 37 配套：37 管字段格式，本表管跑起来之后的坑；两文冲突以本文 2026-11-24 结论为准 |
-| **38** | **红果交付规格（上架域）** | **`references/redfruit-delivery-spec.md`** | 9:16 安全区 / 集长与节奏 / 字幕规格 / 三层电平 / 开场收尾 / 上架字段 / **跨集一致性台账** / 上架前 12 项自检。**口径分层**：硬约束（平台公开规则、模型契约）与经验值（标「待核验」）必须分开写；审核红线仍归 `platform-safety-compliance-guide.md` |
+| **38** | **上架字段、五平台封面与红果时长硬门槛（上架域）** | **`references/redfruit-delivery-spec.md`** + **`references/platform-publishing-specs.json`（机读唯一数据源）** | 2026-12-02 口径：① **红果硬约束：单集成片 ≥120 秒、前十集总时长 ≥1200 秒**，P0 立项按每集 ≥24 段（H3 5 秒段）规划，P5 逐集 ffprobe 核对，不靠拉长单段凑时长；② 作品名称 ≤20 字、简介严格 100~200 字开区间、无引导词、更新状态与 AI 标识；③ 封面红果 7:10、抖音 2:3/9:16、小红书 3:4/9:16、视频号 6:7/16:9、B站 16:10（≥1146×717，官方封面上传接口），五平台分别排版；④ 配套 `scripts/build_upload_assets.py` 生成多尺寸封面、校验上架字段与时长，导演台「平台发布」视图只展示与复制，均不上传、不发布、不替代视觉复核。**口径分层**：表单硬约束与经验值分开写；审核红线仍归 `platform-safety-compliance-guide.md` |
 | **39** | **输出目录规范（工程域）** | **`references/output-directory-spec.md`** | 标准目录树 00_source~07_reports / 命名规则 / 每段一个投产包 / `init_project_tree.py --check` 验收；**「导演台数据落盘避错清单」= 四视图数据源对照 + 症状速查 + 交付前必跑 `check_director_data.py`**。**分工**：素材形态归 `asset-delivery-modes.md`，上架自检归 `redfruit-delivery-spec.md` |
 | **41** | **人物连续性生产门（身份 / 逐句说话人 / 逐人状态继承）** | **`references/director-console.md` §四·补「人物连续性生产门」** | P3 / P4 生成及导演台必须读；机器 schema 以 `scripts/continuity.py` 为准；调度决定仍归 `blocking-direction.md`，空间事实归 `asset-spatial-ledger.md`，文本通过不代表成片核验 |
 | **40** | **技能自成长协议（元规则域）** | **`references/skill-evolution-protocol.md`** | 六步闭环（发现→去原文→冲突裁决→判据化→回归验证→留痕/淘汰）+ 吸收评分卡 5 问 + **开源/闭源双轨**与许可兼容矩阵 + 淘汰三条。引擎 `scripts/absorb_candidate.py`（只产候选，不自动改规则）；⛔ 外部内容只抽方法论，不存原文/成稿/图片/真人信息 |
+| **42** | **导演台前端排版（播放器限高 · 2026-11-29）** | **`references/director-console.md` §九·补二「播放器排版铁律」** | 短剧成片是 9:16，前端播放器若按宽度撑高（`width:100%`）会把高度算成容器宽 × 1.78 顶出窗口；`max-height:100%` 在 auto 高度包含块上静默失效。铁律：每条 video 规则必须带 `vh` 兜底高度上限 + `object-fit:contain` + `width/height:auto`，flex 容器补 `min-height:0`，6 处渲染点登记在案。**互锁**：前端契约回归 `test_director_ui_contract.py::test_video_players_are_bounded_to_viewport` + 包检 `[E*40]`；改完前端必须 `install_director_console.py --root <项目>` 同步 |
+
+| **43** | **H3 演绎导演法（文戏/武戏/情绪曲线 · 2026-12-02）** | **`references/h3-performance-direction.md`** | 解决「你一句我一句」的零演绎出稿：每句台词五问（对谁说/想得到什么/怎么挡/之后变了什么/身体在干什么）+ 十型情绪弧线（probe_wall / repressed_burst / dominant_crack / cold_thaw / plead_resolve / misread_truth / interrupt_suppress / silence_confess / tease_serious / fear_composure）+ 演绎三层（Body→Face 只写一个部位→Voice 四选三→Aftermath）+ **听者回声**（一方台词/动作/沉默必须改变另一方）+ 非说话者闭嘴护栏 + 5.17s 段预算（AIRLOCK / 1–2 句 / SETTLE）+ Quiet/Mid/Big 三档校准 + 文戏/武戏模板 + `<ep>_shots.json` v2 契约 + 输出模板。**引擎** `scripts/build_h3_shots.py`（delivery 缺演绎词直接报错，不许零演绎出稿）；**机检 H8~H15**（零演绎/乒乓球对话/中文泄漏 FAIL）。⛔ 只取外部方法论概念，不搬原文 |
 
 > **📎 外挂参考资料（非规则域，不占本表行）**：`references/dialect-voice-control-dictionary.md`（全国 50 套方言 AI 配音控制词典）是**资料查询表**——**不进本表、不设门禁、不参与机检**，只服务「对白语气位」的音质维，按需调用。
 
@@ -576,11 +586,13 @@ skills/wumao-short-drama-director/          # L0 总控
 | **`/审查`** | 启动 P0/P1/P2 独立质检门禁与声音三层相对电平诊断；**改稿复验入口**——修改类任务必须跑「局部验证 → 联动冲突检查 → 全量审核」三步闭环并附《改动复验报告》。 |
 | **`/拉片诊改`** 或 **`/验片`** | 启动**多模态成片/废图逆向诊断协议**（`references/quality-gate-review.md` §四）：对照 12 类实拍高频翻车症状→C 码根因矩阵，精准定位跑片崩坏原因并直接产出打好补丁的 V2 重抽提示词。 |
 | **`/状态台账`** 或 **`/编译投喂`** | 调用 `scripts/sd_core.py --init-state` 维护跨阶段 `project_state.json`，并用 `scripts/compile_feed.py` 一键编译零格式错误的七段式投喂稿与《素材接线单》。 |
-| **`/H3提示词`** 或 **`/H3`** | 切到 **MiniMax-H3 模型线**：按 `references/h3-adapter.md` 出官方三段/六段字段（英文技术正文 + 普通话对白 + 简体中文字幕 + 原生音频），机检 `validate_prompt.py --model h3`（H1~H6）；⛔ 不与七段式混写 |
-| **`/上架规格`** 或 **`/红果交付`** | 打开 `references/redfruit-delivery-spec.md`：按 9:16 安全区、字幕规格、三层电平、跨集一致性台账与 12 项自检做**上架前验收** |
+| **`/H3提示词`** 或 **`/H3`** | 切到 **MiniMax-H3 模型线**：按 `references/h3-adapter.md` 出官方三段/六段字段（英文技术正文 + 普通话对白 + 简体中文字幕 + 原生音频），机检 `validate_prompt.py --model h3`（H1~H15）；**演绎细节与情绪曲线归 `references/h3-performance-direction.md`**；⛔ 不与七段式混写 |
+| **`/上架规格`**、**`/红果交付`** 或 **`/上架验收`** | 读取 `references/redfruit-delivery-spec.md` 与 `references/platform-publishing-specs.json`，核对作品字段、简介字数、**红果每集 ≥120 秒 / 前十集 ≥1200 秒硬门槛**、五平台（红果/抖音/小红书/视频号/B站）封面比例与多尺寸、9:16 安全区、字幕、三层电平与跨集一致性，执行上架前自检。 |
+| **`/上架资料`** 或 **`/生成上架信息`** | 生成名称、100~200 字简介、更新状态、AI 标识和可复制文本；多平台文案写 `06_delivery/平台发布资料.json`（五平台标题/短标题/备选/描述/标签/封面路径，含 B 站分区与简介）。运行 `scripts/build_upload_assets.py --root <项目目录> --validate-only` 复核字段、封面与时长门槛；导演台「平台发布」视图直接读取展示。只写项目交付目录，不上传、不发布。 |
+| **`/平台封面`** 或 **`/五平台封面`** | 运行 `scripts/build_upload_assets.py`，从指定清晰成片帧或源图分别重裁红果 7:10（700×1000）、抖音 2:3（720×1080）与 9:16（1080×1920）、小红书 3:4（1080×1440）与 9:16（1080×1920）、视频号 6:7（1080×1260）与 16:9（1080×608）、B站 16:10（1440×900）封面；交付前逐张实际打开复核，覆盖已有产物须显式 `--overwrite`。 |
 | **`/建目录`** 或 **`/初始化项目`** | 按 `references/output-directory-spec.md` 建标准目录树 + `project_state.json`，**并自动把导演台铺进项目根**（`导演台/` + `启动导演台.bat`）；脚本 `init_project_tree.py`（建树，`--check` 验收） |
 | **`/资产看板`** | 生成按资产分类的**静态**资产看板（角色 / 场景 / 道具 / 分镜 / 投喂包 / 质检 / 交付 分组导航 + 搜索 + 文本正文查看），单文件可离线双击；脚本 `build_asset_board.py` |
-| **`/导演台`** 或 **`/控制台`** | **先把导演台铺进当前项目根**：`python scripts/install_director_console.py --root <项目>`（幂等；缺什么补什么，覆盖前的文件备份到 `导演台/旧版本备份/`），再 `python 导演台/director_server.py --root . --port 8770`（或让用户双击 `启动导演台.bat`）。**工作视图**：总览 / 剧本概览 / 人物角色 / 道具场景 / 分集信息 / 历史数据 + 生产看板与编辑工作区；支持逐镜批注、版本签审和分镜节奏预演。出图走本机 Image Forge（ComfyUI 8188），出片走 `comfyui-h3-local-runner`。**定位是「生成视频之前」的审阅件**：导演改完确认才出片。静态 `/看板` 无法替代。规范见 `references/director-console.md`。 |
+| **`/导演台`** 或 **`/控制台`** | **先把导演台铺进当前项目根**：`python scripts/install_director_console.py --root <项目>`（幂等；缺什么补什么，覆盖前的文件备份到 `导演台/旧版本备份/`），再 `python 导演台/director_server.py --root . --port 8770`（或让用户双击 `启动导演台.bat`）。**工作视图**：总览 / 剧本概览 / 人物角色 / 道具场景 / 分集信息 / 平台发布 / 历史数据 + 生产看板与编辑工作区；支持逐镜批注、版本签审和分镜节奏预演；**1.7 增**：两档出片（试片/成片档）、批量授权队列（授权 + 上限 + 预检 + 串行）、抽帧 QC 网格 + 本地 ASR、帧级批注、三联对比 + 版本条、投喂规格预演、GPU/队列状态与快捷键。出图走本机 Image Forge（ComfyUI 8188），出片走 `comfyui-h3-local-runner`。**定位是「生成视频之前」的审阅件**：导演改完确认才出片。静态 `/看板` 无法替代。规范见 `references/director-console.md`。 |
 | **`/吸收`** 或 **`/成长`** | 登记外部点子候选卡（自动初筛：增量 / 可验 / 来源痕迹 / 许可兼容），按 `skill-evolution-protocol.md` 六步闭环人工裁决后才落规则 |
 
 ---
@@ -589,7 +601,7 @@ skills/wumao-short-drama-director/          # L0 总控
 
 > ⚠️ **本章是「总控的内部调度机制」，不是「用户操作手册」。** 用户全流程使用时**只跟总控对话一次**，本表的全部路由由总控自动完成，用户无需阅读、无需手动指定任何一行。本章只服务于「总控内部如何按阶段分流」以及「点名单模块的进阶用户」。
 
-> **架构分工**：跨阶段共享权威（锁系统〇节 / 七段式 `model-adapters.md` / 画幅 / 段缝 / FACS / **61 份规则库** / `scripts/` 机检全家桶）**保留在本总控**；领域专精规则下沉到 **10 个子技能**。
+> **架构分工**：跨阶段共享权威（锁系统〇节 / 七段式 `model-adapters.md` / 画幅 / 段缝 / FACS / **62 份规则库** / `scripts/` 机检全家桶）**保留在本总控**；领域专精规则下沉到 **10 个子技能**。
 >
 > **打戏三档分流**：通用武侠物理打斗 → `sd-combat-engine`；R3 玄幻仙侠斗法 → `sd-xuanhuan-engine`（完整规则库权威）；R1 真人写实克制 → `sd-real-engine`（完整规则库权威）。后两者同时保有独立开源仓库，可脱离套装单独分发。
 
@@ -661,7 +673,7 @@ L3 · 交付层   sd-feed-engine（投喂 A/B/C 模式 + 投喂层闸门）· sd
 1. 锁系统（〇·1/A/B/C/D）**只在总控〇节定义**，子技能引用不重复；
 2. 七段式唯一权威 = 总控 `model-adapters.md` §5；子技能禁另立格式；
 3. 资产编号「图N」/《资产图册》/《剧组产出册》口径统一走总控；**禁用外部包英文编号前缀（CH/SC/PR/ST/NP）**；
-4. 出稿机检按模型路由：Seedance 只运行一次 `sd-feed-engine/scripts/gate_check.py`（内部调用 `validate_prompt.py`），随后 `scripts/audit_contract.py` 核销；H3 独立按 `h3-adapter.md` 执行 H1~H6，不走 Seedance gate；
+4. 出稿机检按模型路由：Seedance 只运行一次 `sd-feed-engine/scripts/gate_check.py`（内部调用 `validate_prompt.py`），随后 `scripts/audit_contract.py` 核销；H3 独立按 `h3-adapter.md` 执行 H1~H15，不走 Seedance gate；
 5. 时间轴整数秒口径；Seedance 2.5 / 2.0 语法彻底分开禁混写；
 6. 决策层《情绪锚点表》是分镜层输入依据，其 80% 核心组合为锁死项；
 7. **投喂层闸门不是"另一套质检"**（P14 判据级去重）：闸门只管 C 系没有的七类（节奏档位/台词时长/段级字数/交接话术/图号上限/图号越库/素材形态），其余判据一律由 C 系机检唯一实现；出稿**只跑一次** `gate_check.py`（内部自动拉取 C 系结果），不再两套工具各查一遍；

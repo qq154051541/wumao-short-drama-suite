@@ -5837,7 +5837,7 @@ def finalize_checks(text, issues, warns, *, delivery=None, contract=False,
 
 
 def _h3_gate(text, dur=None):
-    """MiniMax-H3 官方字段机检 H1~H7（与 Seedance 的 C 码分线，互不叠加）。
+    """MiniMax-H3 官方字段机检 H1~H15（与 Seedance 的 C 码分线，互不叠加）。
 
     权威 = references/h3-adapter.md §八。返回 (code, issues, warns)：
       code 0=PASSED / 1=有 FAIL。
@@ -5874,8 +5874,11 @@ def _h3_gate(text, dur=None):
         tail = text[i + len(key) + 1:]
         nxt = min([x for x in [tail.find("\n" + k + ":") for k in fields] + [len(tail)] if x >= 0] or [len(tail)])
         seg = tail[:nxt].strip()
+        # 官方无配乐写 N/A（h3-prompt-writing ref-en.txt）；旧口径 none 也接受
+        if seg.lower() in ("n/a", "na", "none", "none.") and key == "non_diegetic_music":
+            continue
         if len(seg) < 4:
-            issues.append(f"H3 {key} 为空（无配乐须写 none）")
+            issues.append(f"H3 {key} 为空（无配乐须写 N/A）")
     # H4 对白有说话人 + 语气（仅 WARN）
     for line in text.split("\n"):
         if "「" in line and "」" in line:
@@ -5883,12 +5886,14 @@ def _h3_gate(text, dur=None):
                 warns.append("H4 对白缺说话动作/说话人：" + line.strip()[:36])
             if not re.search(r"（[^）]*(声|音|语速|语气|低|高|哑|快|慢)[^）]*）", line):
                 warns.append("H4 对白缺语气描述（WHO+WHAT+HOW 的 HOW）：" + line.strip()[:36])
-    # H5 时长 4~15s
+    # H5 时长：官方 4~15s；本地 3 s 插入镜（73 帧）允许但提示
     if dur is not None:
         try:
             d = float(dur)
-            if not (4.0 <= d <= 15.0):
-                issues.append(f"H5 时长 {d:g}s 越界（H3 单段 4~15s）")
+            if not (3.0 <= d <= 15.0):
+                issues.append(f"H5 时长 {d:g}s 越界（H3 单段 3~15s；官方训练区间 4~15s）")
+            elif d < 4.0:
+                warns.append(f"H5 时长 {d:g}s 低于官方 4s 下限——仅限无台词插入镜（length=73）")
         except ValueError:
             issues.append(f"H5 --dur 无法解析：{dur}")
     # H6 Seedance 专有写法混入
@@ -5907,7 +5912,95 @@ def _h3_gate(text, dur=None):
         # 台词块不得为空
         if any(not b.strip() for b in _d_blocks):
             warns.append("H7 存在空的 <d> 台词块")
+    # ---- H8~H15 演绎机检（2026-12-02 · 权威 references/h3-performance-direction.md §十二）----
+    issues, warns = _h3_performance_gate(text, fields, pos, issues, warns)
     return (1 if issues else 0), issues, warns
+
+
+# 声音词：与 build_h3_shots.VOICE_RE 同源（演绎 = 音高/语速/音量/呼吸/发声动作）
+_H3_VOICE_RE = re.compile(
+    r"\b(voice|tone|pace|paced|whisper\w*|quiet\w*|loud\w*|loudly|breath\w*|breathes?|trembl\w*|stead\w+|"
+    r"clipped|slow\w*|fast\w*|soft\w*|softly|low\b|lowly|flat\w*|sharp\w*|sharply|calm\w*|cold\w*|coldly|"
+    r"warm\w*|warmly|shak\w*|shakily|almost|pitch|volume|rasp\w*|rasping|catches|crack\w*|even\b|evenly|"
+    r"laugh\w*|sigh\w*|sighed|sob\w*|sobbed|cry\w*|cried|sniff\w*|chuckl\w*|groan\w*|pant\w*|exhal\w*|"
+    r"inhal\w*|swallow\w*|gulp\w*|mutter\w*|murmur\w*|shout\w*|yell\w*|scream\w*|hiss\w*|stammer\w*|"
+    r"stutter\w*|pause[ds]?|pausing)\b", re.I)
+_H3_ECHO_RE = re.compile(
+    r"\b(silent|remains?|still|watch(?:es)?|looks?|gaze|turns?|shifts?|jaw|breath|hand|falters?|stops?|"
+    r"eyes?|lips?|fingers?|grip|shoulders?|swallow)\b", re.I)
+_H3_BODY_RE = re.compile(
+    r"\b(sets?|stands?|sits?|leans?|turns?|uncrosses?|crosses?|reaches?|lifts?|drops?|lowers?|steps?|"
+    r"walks?|moves?|holds?|grips?|presses?|nods?|shakes?|closes?|opens?|eyes?|lips?|jaw|brows?|hand|"
+    r"fingers?|shoulders?|breath)\b", re.I)
+_H3_CJK_RE = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]")
+
+
+def _h3_performance_gate(text, fields, pos, issues, warns):
+    """H8~H15：演绎质量 + 生产护栏。规则表见 h3-performance-direction.md §十二。"""
+    d_spans = [m.span() for m in re.finditer(r"<d>\[[^\]]+\]\s*.*?</d>", text, re.S)]
+    # H8 零演绎：任一 <d> 前 160 字符内无声音词 → FAIL（这是「你一句我一句」的直接判据）
+    for a, _ in d_spans:
+        pre = text[max(0, a - 160):a]
+        if not _H3_VOICE_RE.search(pre):
+            snippet = re.sub(r"\s+", " ", text[a:a + 40])
+            issues.append(f"H8 零演绎：<d> 前无声音/语速/呼吸词 → {snippet}…")
+    # H9 无听者回声：相邻两句 <d> 之间无回声词 → WARN
+    for (a1, b1), (a2, _) in zip(d_spans, d_spans[1:]):
+        gap = text[b1:a2]
+        if len(gap) > 12 and not _H3_ECHO_RE.search(gap):
+            warns.append("H9 两句台词之间无听者回声（对方视线/呼吸/手/下颌应有反应）")
+    # H10 乒乓球：≥3 句 <d>，且彼此间无身体句 或 delivery 全同 → FAIL
+    if len(d_spans) >= 3:
+        gaps = [text[b:a] for (_, b), (a, _) in zip(d_spans, d_spans[1:])]
+        no_body = all(not _H3_BODY_RE.search(g) for g in gaps)
+        deliv = []
+        for a, _ in d_spans:
+            m = _H3_VOICE_RE.findall(text[max(0, a - 160):a])
+            deliv.append(" ".join(x.lower() for x in m))
+        same = len(set(deliv)) == 1
+        if no_body or same:
+            issues.append("H10 乒乓球对话：≥3 句台词" + ("之间无身体/面部动作" if no_body else "") +
+                          ("且演绎词完全相同" if same else "") + " → 改 arc，至少一处转折 + 回声")
+    # H11 服装锁：Ref2VA subject_definitions / I2VA 前 300 字符须有 wears 或 wardrobe+identical
+    if fields[0] == "subject_definitions":
+        i = pos.get("subject_definitions", -1)
+        head = text[i:i + 900] if i >= 0 else ""
+    else:
+        head = text[:600]
+    if not (re.search(r"\bwears?\b", head, re.I) or
+            (re.search(r"wardrobe", head, re.I) and re.search(r"identical|same", head, re.I))):
+        warns.append("H11 缺服装锁（参考图管不住服装；须在开头写 wears / Characters and wardrobe, keep identical）")
+    # H12 画外音句式
+    if re.search(r"from off-screen|off-screen[,\s]+close", text, re.I) and "off-screen voiceover" not in text:
+        issues.append("H12 画外音旧句式「from off-screen」→ 官方：says in an off-screen voiceover, <d>…</d>")
+    for m in re.finditer(r"off-screen voiceover", text):
+        if not re.search(r"lips? remain completely closed", text[m.end():m.end() + 220], re.I):
+            warns.append("H12 画外音后缺「while his/her lips remain completely closed」")
+            break
+    # H13 咕哝护栏：有 <d> 且画面 ≥2 人，须有闭嘴护栏
+    if d_spans:
+        n_people = 0
+        m = re.search(r"[Ee]xactly (one|two|three|four|five|six|\d+) people? in frame", text)
+        if m:
+            words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+            n_people = words.get(m.group(1).lower()) or int(m.group(1))
+        elif len(re.findall(r"<Subject \d+>", text)) >= 2 and "Exactly one person" not in text:
+            n_people = 2
+        if n_people >= 2 and not re.search(r"silent|mouth closed|lips? (?:stay|remain) closed|speaks? again", text, re.I):
+            warns.append("H13 缺非说话者闭嘴护栏（H3 会让画内其他人跟着咕哝）→ remains completely silent with … mouth closed")
+    # H14 配乐写法
+    i = pos.get("non_diegetic_music", -1)
+    if i >= 0:
+        val = text[i + len("non_diegetic_music") + 1:].strip()
+        val = re.split(r"\n\s*\n|\n[a-z_]+:", val)[0].strip()
+        if val.lower() in ("none.", "none", ""):
+            warns.append("H14 non_diegetic_music 写 None/空 → 官方写 N/A 或写乐器+速度+动态")
+    # H15 中文泄漏：任何汉字出现在 <d>…</d> 之外 → FAIL（坑A：模型会把中文念成台词）
+    stripped = re.sub(r"<d>\[[^\]]+\]\s*.*?</d>", "", text, flags=re.S)
+    leak_lines = [ln.strip() for ln in stripped.split("\n") if _H3_CJK_RE.search(ln)]
+    if leak_lines:
+        issues.append(f"H15 中文泄漏：<d> 之外有 {len(leak_lines)} 行含汉字（会被念成台词）→ 「{leak_lines[0][:30]}…」")
+    return issues, warns
 
 
 def main():
@@ -5939,7 +6032,7 @@ def main():
         print("[-] --delivery 必须 full-project/agent-bundle/feed-only"); sys.exit(2)
     model = opt("--model", "2.5")
     if model not in ("2.5", "2.0", "h3"):
-        print("[-] --model 必须 2.5/2.0/h3（h3 = MiniMax-H3 官方字段线，走 H1~H7）"); sys.exit(2)
+        print("[-] --model 必须 2.5/2.0/h3（h3 = MiniMax-H3 官方字段线，走 H1~H15）"); sys.exit(2)
     combat = opt("--combat", "auto")
     if combat not in ("on", "off", "auto"):
         print("[-] --combat 必须 on/off/auto（C21 打戏护栏触发门：默认 auto 自动探测打戏稿）"); sys.exit(2)
@@ -5971,14 +6064,14 @@ def main():
         print(f"[-] 读取失败：{e}"); sys.exit(2)
     if model == "h3":
         code, issues, warns = _h3_gate(text, opt("--dur"))
-        print(f"[i] MiniMax-H3 模型线（H1~H7 · 权威 references/h3-adapter.md §八）")
+        print(f"[i] MiniMax-H3 模型线（H1~H7 字段格式 · 权威 references/h3-adapter.md §八；H8~H15 演绎与护栏 · 权威 references/h3-performance-direction.md §十二）")
         print(f"[+] 字符 {len(text)}")
         for w in warns:
             print(f"[WARN] {w}")
         for it in issues:
             print(f"[FAIL] {it}")
         if code == 0:
-            print("[+] H1~H7 PASSED" + (f"（{len(warns)} 条 WARN）" if warns else "（0 WARN）"))
+            print("[+] H1~H15 PASSED" + (f"（{len(warns)} 条 WARN）" if warns else "（0 WARN）"))
         else:
             print(f"[-] {len(issues)} 项未通过")
         sys.exit(code)

@@ -2,7 +2,7 @@
 
 面向 AI 助手的中文短剧创作与生产规则套装：从创意、小说改编、剧本、角色资产和分镜，到模型投喂稿、质检与项目内置导演台。
 
-本仓库包含 **1 个总控 + 10 个子技能**。技能版本为 **1.1.0**，内置导演台版本请以安装器与模块更新日志为准。主入口是 [`wumao-short-drama-director/SKILL.md`](wumao-short-drama-director/SKILL.md)。
+本仓库包含 **1 个总控 + 10 个子技能**。技能版本为 **1.2.0**，内置导演台版本为 **1.7.0**（两档出片、批量授权队列、抽帧 QC、帧级批注、版本列表、GPU 只读状态）。主入口是 [`wumao-short-drama-director/SKILL.md`](wumao-short-drama-director/SKILL.md)。
 
 ## 适用范围
 
@@ -56,7 +56,7 @@ python wumao-short-drama-director/scripts/install_director_console.py --root "�
 python wumao-short-drama-director/scripts/install_director_console.py --root "你的项目目录" --check
 ```
 
-Windows 项目根目录会生成 `启动导演台.bat`，程序放在 `导演台/`，运行数据保存在 `导演台数据/`。支持生产看板、逐镜批注、待办、按输入版本签审与文字分镜节奏预演。保存与签审不会触发媒体生成。
+Windows 项目根目录会生成 `启动导演台.bat`，程序放在 `导演台/`，运行数据保存在 `导演台数据/`。支持生产看板、逐镜批注、待办、按输入版本签审与文字分镜节奏预演。1.7 新增：试片/成片两档出片（成片档须二次确认）、批量授权队列（授权 + 理由 + 上限 + 串行）、抽帧 QC 网格与本地 ASR 复检、帧级批注、版本列表、三联对比、投喂规格预演与 GPU/队列只读状态。保存与签审不会触发媒体生成。
 
 导演台浏览与文字审阅不要求安装本地生成模型。生图、出片依赖外部运行器，例如 `comfyui-h3-local-runner` 及相应 ComfyUI / H3 环境，**这些运行器不包含在本套装中**。源码中保留部分开发机的本地运行器默认路径；其他机器需要按[导演台说明](wumao-short-drama-director/references/director-console.md)配置路径和服务。请勿将默认路径视为已安装依赖。
 

@@ -1,5 +1,99 @@
 # 更新日志（CHANGELOG）
 
+## V1.2.0 技能 1.2.0 / 导演台 1.7.0：完美适配本地 MiniMax-H3（2026-12-02）
+
+把 H3 线从「格式能对上但出稿没表演」升级为「按情绪曲线写戏 + 按本机引擎两档出片 + 导演台可审可返工」；只在本机读写项目文件，不联网、不调用云端 API、不下载模型。
+
+1. **新增权威 `references/h3-performance-direction.md`（规则 43）**：解决「你一句我一句」根因。含台词五问、十型情绪弧线（probe_wall / repressed_burst / dominant_crack / cold_thaw / plead_resolve / misread_truth / interrupt_suppress / silence_confess / tease_serious / fear_composure）、演绎三层（Body → Face 只写一个部位 → Voice 四选三 → Aftermath）、听者回声（一方台词/动作/沉默必须改变另一方）、非说话者闭嘴护栏、5.17s 段预算（AIRLOCK / 1–2 句 / SETTLE）、Quiet/Mid/Big 三档校准、文戏与武戏模板、`<ep>_shots.json` v2 契约、输出模板、症状→处方表。只取外部方法论概念，不搬原文、不存成稿。
+2. **重写 `scripts/build_h3_shots.py` 为演绎引擎**：台词块从 `<Subject N> (S1) says, <d>…</d>` 升级为「身体动作 + 面部一个部位 + 声音演绎 + 后果」四段式；**delivery 缺音高/语速/音量/呼吸词直接报错**（不许零演绎出稿）；台词 ≤2 句/段、字数 ≤3.1 字/秒、单句 ≤10 字；段首服装锁 `Characters and wardrobe, keep identical in every shot:`；非说话者加 `remains completely silent with his/her mouth closed, speaking no dialogue`；人数护栏 `Exactly N people in frame.`；画外音改官方句式 `says in an off-screen voiceover` + `lips remain completely closed`；无配乐写 `N/A`；场景默认不挂图（坑 D），`scene_ref` 显式开启才挂；支持 `ref2va` 与 `i2va` 双模式；`--flat` 输出全局段号（导演台 `SEGMENT_ID_RE` 口径）。
+3. **机检扩到 H1~H15**：新增 H8 零演绎（FAIL）、H9 句间无回声（WARN）、H10 乒乓球对话（≥3 句且无身体句或 delivery 全同 → FAIL）、H11 缺服装锁（WARN）、H12 画外音非官方句式（FAIL）/缺闭嘴（WARN）、H13 双人对话缺听者闭嘴（WARN）、H14 配乐未写 N/A（WARN）、H15 `<d>` 外泄漏中文（FAIL，坑 A 闸门）；H3 音频段放行 `N/A/none`；H5 改 3~15s（<4s 仅限无台词插入镜）。
+4. **修 `scripts/h3_spec.py` 两个与实拍冲突的硬门**：删掉「只解析到 1 个镜头就报错」（一镜到底是坑 8 的推荐路线）；新增 I2VA 检测与首帧接线（`mode`/`first_frame`/`warnings` 进 spec）；参考图优先取 `h3_file`（一人一张单格，坑 5）；时长取 `refs.json meta.duration_seconds`。
+5. **导演台 1.7 后端**：两档出片 `draft/final`（成片档须 `confirm:true`）；批量授权队列（`authorized:true` + 理由 ≥4 字 + `h3.batch_cap` 上限 + 逐段预检 + 串行 worker + 可追溯记录）；`GET /api/production` 增 ComfyUI 实时状态（`/queue` + `/system_stats`，只读、绕代理）与 `h3_ready`；抽帧 QC 网格（ffmpeg 24 格时间轴）+ **本地 ASR 复检**（faster-whisper 只读本地模型、`HF_HUB_OFFLINE=1`、绝不自动下载）；帧级批注（`导演台数据/批注/<seg>.json`，重新出片不清）；版本列表；投喂规格干跑预览。
+6. **导演台 1.7 前端**：三联对比（参考图 / 重生成版 / 正式版）、情绪曲线卡、版本条（final/draft 标签）、QC 网格卡 + ASR 结果、帧级批注卡（点画面取时间码）、出片档位弹层、批量勾选 + 授权条、GPU/队列胶囊；快捷键 `?`/`←→`/`1–8`/`Space`/`r`/`Shift+R`/`g`/`p`/`n`。
+7. **测试**：新增 `test_h3_spec.py`（8）、`test_build_h3_shots.py`（23）、`test_director_h3_features.py`（25）；`test_validator_stability`、`test_director_ui_contract`（20）、服务端契约（41）全过——**全量 244 项 OK**（含 2026-12-03 增补的工程格式兼容 8 项）；端到端在夹具项目实跑（不提交 GPU）：manifest / production / segment / spec / QC 网格 / 批注 / 授权闸 / 档位闸全部符合预期。
+8. **规范同步**：`h3-adapter.md` §八改 H1~H15 表、§4.0 增「演绎铁律」与「5.17s 段预算」、修正 DirectorCS「本机没有」的过期记录（2026-12-02 复核已装 v1.0.1）；`director-console.md` 新增 §十四~§二十（两档、批量、QC/ASR、帧级批注、快捷键、规格预演、API 增量）；`SKILL.md` 版本 1.2.0、规则 43、62 份规则库、导演台 1.7 摘要；`check_package.py` EXPECTED_REFS 61 → 62。
+9. **真实工程格式兼容（2026-12-03 增补）**：用真实项目《纵火自焚后竟重生为人形魅魔》（10 集 340 段）核对发现其 refs.json 用 `h3-i2v-refs/1.0` 工程格式（`first_frame` + `character_refs[]` + `scene_ref`，无 `pictures`/`meta`）、投喂稿为「One continuous … shot」单镜无 `[Shot N]` 标记、段内零 `<d>` 台词。修复：`director_server.py` 新增 `_h3_refs_norm()` 把工程格式折算成技能格式（首帧=Picture 1、角色=Picture 2..、场景=末位，`meta.mode=i2v`），`_ref_picture_items`/`read_segment` 均先过折算；`SEGMENT_ID_RE` 放宽为 `^(?:E\d+_)?S\d{2,}$`（`E01_S01` 与 `S01` 都合法）；`h3_spec.py` 同步 `_norm_refs()`、`detect_mode()` 增 refs 参数（首帧接线即 I2VA）、`parse_shots` 失败走单镜兜底（不再报错）、段长兜底链 `refs meta → PROJECT_INFO h3.frames_per_segment/fps → 5.0s`。测试 236 → **244 项 OK**，`check_package.py` 全过。该项目零台词稿与技能 v2 契约的差异（台词/演绎缺失）属内容迁移议题，未强改用户数据，由导演台审阅面呈现。
+
+⛔ 边界不变：只做中文短剧；默认不出图不出片；批量出片必须人授权且串行；不登录平台、不上传、不发布；外部资料只抽方法论。
+
+## 规则升级：红果单集≥2分钟硬约束 + B站平台 + 五平台多尺寸封面（2026-12-02）
+
+把「红果上架时长门槛」从经验值升为硬约束，并补齐 B 站与多尺寸封面口径；只改本地规则与交付文件，不登录、不上传、不发布。
+
+1. **红果时长硬约束**：`platform-publishing-specs.json` 的 hongguo 新增 `episode_duration`（单集 ≥120 秒、前十集 ≥1200 秒，`[表单] 2026-12-01`）；`redfruit-delivery-spec.md` 总表把旧的「60~120 秒经验值」改为硬约束，并新增「一·五 单集 ≥2 分钟硬约束」章节，写明 P0 立项按每集 ≥24 段（H3 5 秒段）规划、⛔ 不靠拉长单段凑时长、P5 逐集 ffprobe 核对、元数据同步四铁律。
+2. **B 站平台入规格**：`platform-publishing-specs.json` 新增 bilibili 条目（标题/简介/封面/附注/来源），封面按 B 站开放平台·封面上传接口 `[官方]` 口径：建议 ≥1146×717、最低 ≥960×600、16:10 画布、jpeg/png、≤5MB，标准交付 1440×900；`redfruit-delivery-spec.md` §5.2 由四平台扩为五平台并补 B 站横版遮挡说明。
+3. **封面脚本扩到五平台多尺寸**：`build_upload_assets.py` 的 `COVER_SPECS` 新增抖音 9:16（1080×1920）、小红书 9:16（1080×1920）、视频号 16:9（1080×608）、B站 16:10（1440×900）；上架资料写入五平台封面路径；`--self-test` 通过。
+4. **脚本内置时长预检**：`validate_episode_durations()` 从项目 `_tmp/production_plan.json` 读段数算时长，校验单集 ≥120 秒与前十集 ≥1200 秒，未通过即报错；缺生产计划时标 skipped，不误判。结果写入 `06_delivery/上架信息.json` 的 `duration_validation` 与可复制文本。
+5. **SKILL.md 同步**：description 触发词、C38 规则行、上架相关路由命令（`/上架规格`、`/上架资料`、`/五平台封面`）、脚本树与规则库摘要全部更新为「五平台 + 时长硬门槛」口径。
+6. **安装器与导演台同步**：`init_project_tree.py` 目录清单补 `06_delivery/cover/B站`；`install_director_console.py` 版本常量 1.6.0 → 1.7.0；`director-console.md` §13.4 记录「平台发布视图读规格 JSON 动态渲染，新增 bilibili 即显示第 5 张卡片、不在前端硬编码」与时长校验读 `duration_validation` 字段的口径。
+7. **验证**：`platform-publishing-specs.json` 可解析（5 平台）；`build_upload_assets.py --self-test` PASSED；`check_package.py` 全通过。审核红线仍归 `platform-safety-compliance-guide.md`，规则库份数与技能主版本不变。
+
+## 导演台 1.6.0：平台发布视图 + 四平台封面（2026-11-30）
+
+把「小说 → 多平台上架资料」收进导演台，并把可复用能力沉到技能；只做本地展示与文件生成，不登录平台、不上传、不发布。
+
+1. **小说原名进导演台**：侧栏品牌区显示 `PROJECT_INFO.json` 的 `title`（缺失回退上架剧名），点击直达「平台发布」；`document.title` 同步为「<小说名> · 导演台」。`/api/manifest` 的 `title` 改为读取 `PROJECT_INFO.json`。
+2. **新增「平台发布」视图**：红果 / 抖音 / 小红书 / 视频号四张卡片，展示标题、短标题、备选标题、描述/正文、标签、对应比例封面预览与路径、平台规格表与来源；描述与标题带规格字数自检徽章（如红果 `100 < 字数 < 200` 开区间、视频号短标题 ≤16），并提供一键复制。字数徽章只是预检，最终以发布页计数为准。
+3. **新增数据契约 `GET /api/publishing`**：合并技能规格、项目文案（`06_delivery/平台发布资料.json`）与封面文件 `exists/bytes`；缺文案时用上架信息/项目名兜底并标 `has_copy=false`，缺规格文件时返回空平台与修复提示，不静默造数据。
+4. **四平台规格固化为机读 JSON**：新增 `references/platform-publishing-specs.json`（4 平台 × 标题/描述/封面/附注/来源，标注 `[官方]/[表单]/[实测]/[经验]/[未核实]` 与核对日期 2026-11-30）。`redfruit-delivery-spec.md` §5 扩为四平台摘要与 13 项自检，并声明机读 JSON 为唯一数据源。
+5. **封面脚本扩到四平台**：`build_upload_assets.py` 的 `COVER_SPECS` 增至红果 7:10、抖音 2:3、小红书 3:4（1080×1440）、视频号 6:7（1080×1260）；`--self-test` 通过，单次生成四张封面并刷新上架资料与可复制文本。
+6. **安装器同步**：`PAYLOAD` 增加 `platform_publishing_specs.json`（源在 `references/`、落地为下划线名），`CONSOLE_VERSION` 1.5.0 → 1.6.0；项目侧 `--check` 必须 6 个文件一致。
+7. **验证**：真实项目 `/api/publishing` 返回 4 平台、封面全部存在；浏览器实测 1600px 四列 / 980px 两列无横向溢出，徽章与复制按钮正常；前端契约 20 项、服务端契约 41 项、`install_director_console.py --self-test/--check`、`check_package.py` 全部通过。规则库仍为 61 份，技能版本仍为 1.1.0。
+
+## 导演台修复：竖屏成片播放器撑出窗口（2026-11-29）
+
+真实项目短剧成片是 9:16（段片 736×1312 / 集成片 720×1280），导演台播放器按容器宽度 `width:100%` 撑高，高度被算成容器宽的 1.78 倍，`?view=overview&tab=preview&seg=S02` 的「本段成片」实测 505×900，落在 681px 高的窗口之外；「本集成片」420×747 同病。
+
+1. **统一改为「按视口限高 + 等比缩放 + 居中」**：`.seg-video`、`.media` 改为 `max-width:100%` + `max-height:min(70vh,560px)` + `width/height:auto` + `object-fit:contain`，9:16 与横屏素材都等比缩放、不变形、不溢出。
+2. **全集连播同源修复**：`#fullfb video` 原写 `max-height:100%`，但包含块 `.fb-stage` 高度为 auto，百分比上限解析不到 → 失效，实测 552×981 顶出窗口；改为 `max-height:min(72vh,820px)`，并给 `.fb-player` / `.fb-stage` 补 `min-height:0` 与居中，收紧溢出。
+3. **实测复核**：内嵌浏览器在 576×681 视口复测——「本段成片」267×477、「本集成片」268×477、「全集连播」276×490，宽高比均等于素材固有比（0.561 / 0.563），文档滚动高度 681 无溢出；其余播放器（版本对比 `#vCur/#vNew`、灯箱 `#lb`）本就有高度上限，不动。
+4. **回归与同步**：新增 `test_director_ui_contract.py::test_video_players_are_bounded_to_viewport` 静态断言（每条 video 样式必须有高度上限、不得「width:100% 且不限高」、两个竖屏播放器必须 `object-fit:contain`）；前端契约 20 项、导演台其余 103 项、包级自检与项目四视图数据自检全部通过。改动已通过安装器同步到项目并备份旧文件，不改剧本、资产、投喂、审阅数据或成片，不触发生成。
+5. **固化为技能规则（防复发 · 用户裁定「将这些修改写到技能里」）**：唯一权威 `references/director-console.md` 新增 **§九·补二「播放器排版铁律：竖屏片必须限高」**——六条铁律（禁按宽度撑满且不限高 / 统一 `max-width:100%` + `max-height:min(<vh>,<px>)` + `width/height:auto` + `object-fit:contain` / 禁百分比高度上限依赖 auto 高度包含块 / flex 容器补 `min-height:0` / 新增播放器必须登记 / 横屏素材同样不溢出）+ 6 处渲染点登记表 + 自检与互锁命令。
+6. **三道互锁与挂载**：① 包级自检新增域 **`[E*40] 导演台前端排版域`**（真断言：规则文本在位、每条 video 规则有高度上限、无「width:100% 且不限高」、竖屏播放器等比缩放、回归用例在位）；② `SKILL.md` 权威归属表新增 **第 42 行「导演台前端排版」**并加「★ 改导演台前端前必读」指针；③ 编排手册「按需规则文件 · 触发条件台账」新增 **★ 工程 · 导演台前端排版** 行（触发条件＝改前端/新增或改动任何 `<video>` 渲染点/播放器样式/flex 布局，或用户反馈溢出变形）→ 满足元规则二「挂载即生效」，下次改前端必读到本条。
+
+## 导演台修复：H3 参考图列表导致人物接口崩溃（2026-11-29）
+
+真实项目 `04_feed/segments/*/refs.json` 的 `pictures` 是 H3 列表，而 `_segment_refs_index()` 只按字典调用 `.values()`，导致 `/api/characters` 抛出 `AttributeError`。
+
+1. **统一解析两种结构**：新增 `_ref_picture_items()`，兼容 Seedance 的 `Picture N -> entry` 字典与 H3 的 `slot/label/file` 列表；人物索引、段详情、审阅图片哈希统一走该解析器。
+2. **关联路径不再崩溃**：非法容器、混合条目、非法文件名与缺图安全回退；H3 图片实际内容继续进入审阅版本指纹，换图会使旧签审过期。
+3. **参考图门兼容 H3**：H3 列表允许提示词只写 `<Picture N>`；Seedance 字典仍严格校验 `<Picture N> (filename)`。错误码与阻断边界不变。
+4. **回归与文档**：新增 H3 列表人物索引、旧字典严格校验、段详情/审阅指纹、非法类型回退四类用例；导演台服务端契约测试 26 项通过。`director-console.md` §4 与目录规范同步两种结构，技能与导演台版本不变。
+5. **项目同步**：通过安装器更新现有项目并备份旧文件；不改剧本、资产、投喂、审阅数据或成片，不触发生成。
+
+## 导演台修复：集数为整数时封面接口崩溃（2026-11-29）
+
+真实项目 `PROJECT_INFO.json` 的 `episodes` 是集数 `10`，而 `episode_cover()` 误把它当字典调用 `.get()`，导致 `/api/manifest` 反复抛出 `AttributeError`。
+
+1. **根因修复**：`episode_cover()` 只在 `episodes` 为字典时读取单集封面声明；整数、列表、字符串、空值或非法封面值均回退到 `06_delivery/covers/` 等约定目录。
+2. **回归测试**：`test_director_server_contract.py` 新增整数集数、字典封面声明、异常类型回退与完整 manifest 构建四类用例；导演台服务端契约测试 22 项通过。
+3. **项目同步**：通过 `install_director_console.py` 更新现有项目导演台，旧文件由安装器备份；不改剧本、资产、投喂、审阅数据或成片，不触发生成。
+4. **版本口径**：技能仍为 1.1.0，导演台仍为 1.5.0，规则库仍为 61 份。
+
+## 上架资料与双平台封面生成（2026-11-29）
+
+将用户提供的红果/抖音上架表单要求固化到现有交付规范，并补上可复用的本地生成入口；不改变既有剧本、资产、分镜、投喂与出片流程，不上传或发布平台内容。
+
+1. **表单规则进入唯一权威**：`references/redfruit-delivery-spec.md` §五更新为作品名称最多 20 字、简介严格 `100 < 字数 < 200`、禁止预约/追更等引导词、更新状态「已完结 / 连载中」、AI 作品「是 / 否」。系列简介差异 50% 仍标为表单建议，不冒充平台官方算法或硬失败。
+2. **双平台封面解耦**：红果 7:10、最小 350×500；抖音 2:3、最小 480×720；均不超过 5MB，格式与标准交付尺寸按表单分别登记。明确它们不同于 9:16 成片，必须分别重裁、重排版，实际打开做视觉复核。
+3. **新增 `scripts/build_upload_assets.py`**：读取项目既有字段，支持 CLI 覆盖、表单校验、前序简介差异提示、清晰成片帧提取、双平台封面排版、防覆盖和只读复核；固定输出 `06_delivery/上架信息.json`、可复制文本和两张封面。脚本不另立平台规则，不上传、不发布。
+4. **工程入口同步**：SKILL 增加上架触发词、脚本树、权威归属与三条路由；编排手册将上架字段/封面请求挂到必读清单；目录规范与 `init_project_tree.py` 增加双平台封面目录和标准资料落位。规则库仍为 61 份，技能版本保持 1.1.0。
+5. **验证**：生成器 self-test 与真实项目只读校验通过；目录初始化 self-test、全包包检通过。真实项目生成的 123 字简介与两张封面通过结构校验；脚本的结构校验不代替平台审核和视觉复核。
+
+## 导演台 1.5.0 · 交互、数据保护与批量任务归属治理（2026-11-24）
+
+用户反馈导演台“交互体验不好”。本轮不引入框架、构建链、CDN 或云端账户，保持现有 API、项目数据契约和“先审后拍”边界，直接改造两个前端与本地后端：
+
+1. **未保存数据不再互相误清或静默丢失**：`/board` 将提示词、分镜、人物连续性、审阅草稿、资产设置拆成独立脏态；切段、切视图、重编译、重生成、刷新和离开前统一确认。保存增加 busy 锁与 revision/文本快照，提交期间的新编辑不会被旧响应覆盖；自动刷新、后台任务结束刷新不再打断输入。
+2. **键盘和焦点成闭环**：导航、标签、集段树、筛选、卡片、图片预览和状态操作改为原生按钮；工作区标签符合 ARIA tabs，支持方向键与 roving tabindex。灯箱、文本编辑器、图片编辑器与窄屏侧栏共用焦点栈，支持初始聚焦、Tab 圈定、Escape、背景 `inert` 和焦点恢复。初始聚焦同步执行，不再依赖可能被后台标签页暂停的 `requestAnimationFrame`。
+3. **窄屏与异步状态**：修复人物网格和编辑区横向溢出；新增侧栏抽屉、触屏目标、减少动态效果、加载/空/错误/重试状态。真实浏览器在 509×544 下逐一检查总览、剧本、人物、分集、历史、生产、画廊、资产、编辑九个主视图，均无横向页面溢出；`/studio` 494px 视口同样通过。截图工具因内嵌浏览器 `visible=false` 不可用，未作截图视觉验收声明。
+4. **生产审阅入口与后台任务**：生产看板“进入段详情”现在确实切到编辑工作区的“审阅”标签；审阅文字未提交时不能签审。任务轮询增加重入锁、异常捕获和草稿/焦点保护，失败提示节流，任务结束不再强制重载当前编辑页。
+5. **后端安全与并发**：所有 POST 路由在路由前拒绝坏 JSON、非法 UTF-8、非对象 JSON 与非法 Content-Length（400），不触发动作；H3 提交/领取按 `prompt_id` 精确归属，拒绝领取其他任务的全局 last，下载文件限制在本地运行器目录。任务 ID 改用纳秒时间与锁，避免并发重复或丢任务；Windows 子进程统一显式 UTF-8 与 `PYTHONIOENCODING=utf-8`，修复包检和编译自测的 GBK 假失败。
+6. **数据自检对齐后端**：D2 优先读取 `_tmp/seg_map.json`，按后端 `min..max` 口径展开；非法显式映射不再回退六段默认，混合合法/非法映射不再同时输出 FAIL 和 PASS。
+7. **验证**：全量 unittest 151 项通过；两个前端脚本语法检查、包级自检、安装同步检查与隔离夹具 D1~D8 数据自检通过。真实浏览器完成窄屏九个主视图、侧栏焦点圈定、ARIA 标签键盘、未保存保护、生产审阅入口、审阅草稿、模态焦点与资产编辑关闭保护验收。未启动 ComfyUI、未出图、未出片，未修改真实短剧项目；保存、签审、登记和文字预演均不代表媒体生成授权或成片核验。
+
+权威实践参考：[W3C APG Keyboard Interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)、[Tabs](https://www.w3.org/WAI/ARIA/patterns/tabs/)、[Modal Dialog](https://www.w3.org/WAI/ARIA/patterns/dialog-modal/)、[MDN beforeunload](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event)、[WCAG Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)、[Primer Saving](https://primer.style/product/ui-patterns/saving/)。仅借鉴公开交互模式，独立实现，不引入第三方代码或界面素材。
+
 ## H3 出片实战排坑：修「念提示词 / 重复语音 / QC 漏检」（2026-11-23/24 · 末日求生短剧 E01~E10 实证）
 
 用户两次复核发现交付成片音轨有问题（把提示词念出来、台词重复），两轮全量重做后才彻底修复。代价高昂的教训固化为：

@@ -121,9 +121,9 @@ import py_compile
 import subprocess
 import warnings
 
-VERSION = "1.1.0"                       # 对外发布版本号（卡片 / 市场展示口径）
+VERSION = "1.2.0"                       # 对外发布版本号（卡片 / 市场展示口径）
 INTERNAL_VERSION = "1.0.0"         # 内部迭代号（正文沿革口径，仅作标记）
-EXPECTED_REFS = 61   # 递归计数（42 份顶层规则库 + style-bible 8 份）。⚠️ 口径：SKILL.md 对外声明必须与本常量**逐字相等**（元规则四：只锁常量）。2026-10-22 新增 blooper-prevention-playbook.md（成片穿帮防治军规）后由 50 升至 51；2026-10-24 新增 crowd-behavior-direction.md 升到 52；2026-11-03 P13 剥离 H3 支线（h3-adapter.md 独立成包）回落至 51；2026-11-15 新增 expression-motion-prompt-bank.md（表情/动作成品短语库）由 48 升至 49；2026-11-15 P16 新增 camera-movement-prompt-bank.md（运镜）与 asset-image-prompt-bank.md（资产出图）由 49 升至 51；2026-11-15 P17 新增 novel-to-shortdrama-adaptation.md（小说改编）与 character-visual-style-lock.md（角色造型锁）由 51 升至 53；2026-11-15 P19 新增 prompt-quality-enhancement.md（提示词质量增强层）由 53 升至 54；2026-11-24 新增 h3-production-pitfalls.md（H3 出片实战排坑）由 60 升至 61。
+EXPECTED_REFS = 62   # 递归计数（42 份顶层规则库 + style-bible 8 份）。⚠️ 口径：SKILL.md 对外声明必须与本常量**逐字相等**（元规则四：只锁常量）。2026-10-22 新增 blooper-prevention-playbook.md（成片穿帮防治军规）后由 50 升至 51；2026-10-24 新增 crowd-behavior-direction.md 升到 52；2026-11-03 P13 剥离 H3 支线（h3-adapter.md 独立成包）回落至 51；2026-11-15 新增 expression-motion-prompt-bank.md（表情/动作成品短语库）由 48 升至 49；2026-11-15 P16 新增 camera-movement-prompt-bank.md（运镜）与 asset-image-prompt-bank.md（资产出图）由 49 升至 51；2026-11-15 P17 新增 novel-to-shortdrama-adaptation.md（小说改编）与 character-visual-style-lock.md（角色造型锁）由 51 升至 53；2026-11-15 P19 新增 prompt-quality-enhancement.md（提示词质量增强层）由 53 升至 54；2026-11-24 新增 h3-production-pitfalls.md（H3 出片实战排坑）由 60 升至 61；2026-12-02 新增 h3-performance-direction.md（H3 演绎导演法：情绪曲线/文戏武戏/听者回声/H8~H15）由 61 升至 62。
 SUB_SKILLS = [
     "sd-decision-engine", "sd-recon-engine", "sd-script-engine",
     "sd-asset-engine", "sd-storyboard-engine", "sd-combat-engine", "sd-xuanhuan-engine",
@@ -151,6 +151,20 @@ EXTERNAL_VERS = ("V3.9.0", "V2.6.0", "V5.0.2", "v13.0")
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 总控目录
 PKG = os.path.dirname(BASE)                                          # 包根（含总控与 sd-*）
 CHANGELOG = os.path.join(BASE, "CHANGELOG.md")
+
+# Windows 子进程可能继承 GBK 控制台；子自测统一输出 UTF-8，父进程按同一编码解码。
+# 2026-11-24 实跑：slice_context/build_board_lite 直跑 PASS，但包检因
+# `UnicodeDecodeError: utf-8 codec ... 0xa3` 把 stdout 读成 None 并误报 FAIL。
+_SUBPROCESS_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+
+
+def run_python(*args, timeout=300, cwd=None):
+    return subprocess.run(
+        [sys.executable, *args], cwd=cwd, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=timeout,
+        env=_SUBPROCESS_ENV,
+    )
+
 
 FAILED = []
 SECTION = {"cur": None}
@@ -458,8 +472,7 @@ check("validate_prompt.py 存在（稿件级出稿门禁）", os.path.exists(vp)
 vp_src = read(vp) if os.path.exists(vp) else ""
 if os.path.exists(vp):
     try:
-        r = subprocess.run([sys.executable, vp, "--self-test"],
-                           capture_output=True, text=True, timeout=60)
+        r = run_python(vp, "--self-test", timeout=60)
         check("validate_prompt.py --self-test 通过", r.returncode == 0,
               (r.stdout or r.stderr)[-200:])
     except Exception as e:  # noqa: BLE001
@@ -1113,7 +1126,7 @@ check("㊱ 去遗留后零断链（总控/子技能两侧入链点均已改指�
 check("㊱ 计数口径同步（SKILL 声明 == EXPECTED_REFS · 元规则四）",
       "45 份" not in skill and "36 份" not in skill and "37 份" not in skill
       and "38 份" not in skill and "48 份" not in skill and "49 份" not in skill and "51 份" not in skill and "53 份" not in skill and "54 份" not in skill
-      and f"{EXPECTED_REFS} 份规则库" in skill_corpus and EXPECTED_REFS == 61)
+      and f"{EXPECTED_REFS} 份规则库" in skill_corpus and EXPECTED_REFS == 62)
 check("㊲ M1 出图提示词配套纪律（asset-delivery-modes §4.4 · 2026-10-09 用户实测退回）",
       "出图提示词配套纪律" in _ade and "全套 P2.5 出图提示词" in _ade
       and "character-portrait-templates.md" in _ade and "scene-grid-template.md" in _ade
@@ -1327,10 +1340,8 @@ def _run_tests(rel_path, *methods):
     _p = os.path.join(BASE, "scripts", rel_path)
     if not os.path.isfile(_p):
         return None
-    _args = [sys.executable, '-m', 'unittest', 'discover', '-s', os.path.dirname(_p), '-p', os.path.basename(_p)]
-    return subprocess.run(_args, cwd=os.path.dirname(_p), capture_output=True, text=True,
-                          encoding="utf-8",
-                          env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"})
+    return run_python('-m', 'unittest', 'discover', '-s', os.path.dirname(_p),
+                      '-p', os.path.basename(_p), cwd=os.path.dirname(_p))
 
 
 _stability = _run_tests("test_validator_stability.py")
@@ -1547,7 +1558,7 @@ check("ㆂ 互锁⑦：camera-transitions-6types.md 指认本库为「扩写 + �
 check("ㆂ 互锁⑧：README 文件清单登记 creative-transition-library 行 + D 锁口径四选一",
       "| 衔接 | `creative-transition-library` |" in read(os.path.join(BASE, "README.md")))
 check("ㆂ 互锁⑨：计数口径同步（SKILL 声明 == EXPECTED_REFS · 元规则四）——本库入包后 SKILL 声明须同步",
-      f"{EXPECTED_REFS} 份规则库" in skill_corpus and EXPECTED_REFS == 61
+      f"{EXPECTED_REFS} 份规则库" in skill_corpus and EXPECTED_REFS == 62
       and "45 份" not in skill and "37 份" not in skill and "38 份" not in skill
       and "48 份" not in skill and "49 份" not in skill and "51 份" not in skill and "53 份" not in skill and "54 份" not in skill)
 check("ㆂ 互锁⑩：必查清单登记第 33 项「技巧型转场（D 锁 ④）」（按需 · 非每段必用）",
@@ -2314,7 +2325,7 @@ section("[E*33] 四大进阶进化能力互锁域（sd_core / slice_context / co
 
 # ◓6 进化一：sd_core.py 公共解析与状态台账内核存在且自测通过，validate_prompt 支持 --state 对账
 _sd_core_p = os.path.join(BASE, "scripts", "sd_core.py")
-_r_sdc = subprocess.run([sys.executable, _sd_core_p, "--self-test"], capture_output=True, text=True) if os.path.isfile(_sd_core_p) else None
+_r_sdc = run_python(_sd_core_p, "--self-test") if os.path.isfile(_sd_core_p) else None
 check("◓6 sd_core.py 公共解析与 project_state.json 状态台账内核在位且 --self-test 通过",
       _r_sdc is not None and _r_sdc.returncode == 0 and "PASSED" in (_r_sdc.stdout or ""),
       (_r_sdc.stdout or _r_sdc.stderr) if _r_sdc else "缺失 sd_core.py")
@@ -2323,14 +2334,14 @@ check("◓6 validate_prompt.py 已接入 --state 跨阶段状态台账对账模�
 
 # ◓7 进化二：slice_context.py 动态原文切片器存在且 P0~P5 全阶段自测通过
 _slice_p = os.path.join(BASE, "scripts", "slice_context.py")
-_r_slc = subprocess.run([sys.executable, _slice_p, "--self-test"], capture_output=True, text=True) if os.path.isfile(_slice_p) else None
+_r_slc = run_python(_slice_p, "--self-test") if os.path.isfile(_slice_p) else None
 check("◓7 slice_context.py 动态原文切片器在位且 P0~P5 全阶段 --self-test 通过",
       _r_slc is not None and _r_slc.returncode == 0 and "PASSED" in (_r_slc.stdout or ""),
       (_r_slc.stdout or _r_slc.stderr) if _r_slc else "缺失 slice_context.py")
 
 # ◓8 进化三：compile_feed.py P4 自动装配编译器存在且编译产物 100% 过 validate_prompt 与 gate_check
 _comp_p = os.path.join(BASE, "scripts", "compile_feed.py")
-_r_cmp = subprocess.run([sys.executable, _comp_p, "--self-test"], capture_output=True, text=True) if os.path.isfile(_comp_p) else None
+_r_cmp = run_python(_comp_p, "--self-test") if os.path.isfile(_comp_p) else None
 check("◓8 compile_feed.py P4 投喂自动装配编译器在位且 --self-test 双门全过",
       _r_cmp is not None and _r_cmp.returncode == 0 and "PASSED" in (_r_cmp.stdout or ""),
       (_r_cmp.stdout or _r_cmp.stderr) if _r_cmp else "缺失 compile_feed.py")
@@ -2345,7 +2356,7 @@ check("◓9 多模态拉片诊改协议在案（quality-gate-review.md §四 12 
 
 # ◓10 进化四（下）：build_board_lite.py 支持一键导出 SRT 字幕 / 剪辑时间线 CSV / API 载荷 JSON 且 --self-test 通过
 _bbl_p = os.path.join(BASE, "scripts", "build_board_lite.py")
-_r_bbl = subprocess.run([sys.executable, _bbl_p, "--self-test"], capture_output=True, text=True) if os.path.isfile(_bbl_p) else None
+_r_bbl = run_python(_bbl_p, "--self-test") if os.path.isfile(_bbl_p) else None
 check("◓10 build_board_lite.py 支持一键导出 SRT/CSV/JSON 且 --self-test 通过",
       _r_bbl is not None and _r_bbl.returncode == 0 and "PASSED" in (_r_bbl.stdout or "")
       and all(k in _bbl_txt for k in ("exportSRT()", "exportTimelineCSV()", "exportPayloadJSON()", "--export-srt", "--export-csv")),
@@ -2402,7 +2413,7 @@ check("◓18 运镜动静随剧情自然发生锁：废除「其余镜头一律�
       "其余镜头一律写固定" not in _cam_sys
       and "_c18j_ratio_cap = CAM_FIXED_RATIO_MAX if _combat_on(text, combat) else 0.85" in _vp3)
 _ac_p = os.path.join(BASE, "scripts", "audit_contract.py")
-_r_ac = subprocess.run([sys.executable, _ac_p, "--self-test"], capture_output=True, text=True) if os.path.isfile(_ac_p) else None
+_r_ac = run_python(_ac_p, "--self-test") if os.path.isfile(_ac_p) else None
 check("◓19 全流程交付契约与权威源核销器 audit_contract.py 在位且 --self-test 通过（联动 validate_prompt C31 与 SKILL 三防铁律）",
       _r_ac is not None and _r_ac.returncode == 0 and "PASSED" in (_r_ac.stdout or "")
       and "C31" in _vp3 and "audit_contract.py" in _master,
@@ -2640,6 +2651,7 @@ check("◑24 sd-feed-engine 机检码清单已覆盖 C31 / C32 / C18p（防子�
 _gate_scripts = [
     "wumao-short-drama-director/scripts/validate_prompt.py",
     "wumao-short-drama-director/scripts/init_project_tree.py",
+    "wumao-short-drama-director/scripts/build_upload_assets.py",
     "wumao-short-drama-director/scripts/build_asset_board.py",
     "wumao-short-drama-director/scripts/absorb_candidate.py",
     "wumao-short-drama-director/scripts/check_asset_blocks.py",
@@ -2665,8 +2677,7 @@ for _rel in _gate_scripts:
         _selftest_bad.append(os.path.basename(_rel) + "(文件不存在)")
         continue
     try:
-        _r = subprocess.run([sys.executable, _abs, "--self-test"],
-                            cwd=PKG, capture_output=True, text=True, timeout=300)
+        _r = run_python(_abs, "--self-test", timeout=300, cwd=PKG)
     except Exception as _exc:
         _selftest_bad.append(os.path.basename(_rel) + f"({type(_exc).__name__})")
         continue
@@ -2752,18 +2763,16 @@ try:
     with open(_state_p, "w", encoding="utf-8") as _f:
         json.dump(_st, _f, ensure_ascii=False)
     _feed_p = os.path.join(_mp_dir, "feed.md")
-    _rc = subprocess.run([sys.executable, os.path.join(BASE, "scripts", "compile_feed.py"),
-                          "--state", _state_p, "--out", _feed_p],
-                         capture_output=True, text=True, timeout=180)
+    _rc = run_python(os.path.join(BASE, "scripts", "compile_feed.py"),
+                     "--state", _state_p, "--out", _feed_p, timeout=180)
     _feed_txt = read(_feed_p)
     # 每段首镜各注入一处 C20c（手册明写的实测事故句「端坐如钟」）
     _bad_md = _feed_txt.replace("画面主体：", "画面主体：端坐如钟，", 2)
     _bad_p = os.path.join(_mp_dir, "bad.md")
     with open(_bad_p, "w", encoding="utf-8") as _f:
         _f.write(_bad_md)
-    _rv = subprocess.run([sys.executable, os.path.join(BASE, "scripts", "validate_prompt.py"),
-                          _bad_p, "--model", "2.5"],
-                         capture_output=True, text=True, timeout=180)
+    _rv = run_python(os.path.join(BASE, "scripts", "validate_prompt.py"),
+                     _bad_p, "--model", "2.5", timeout=180)
     _n_block = _rv.stdout.count("[高危实拍必崩阻断]")
     check("◑27 多段稿回归：两段各一处 C20c → 必须 2 条硬阻断 + exit=1",
           _rc.returncode == 0 and _n_block == 2 and _rv.returncode == 1,
@@ -2772,8 +2781,8 @@ try:
 finally:
     shutil.rmtree(_mp_dir, ignore_errors=True)
 
-_p12 = subprocess.run([sys.executable, os.path.join(BASE, 'scripts', 'test_p12_regression.py'), '-v'],
-                      cwd=PKG, capture_output=True, text=True, timeout=300)
+_p12 = run_python(os.path.join(BASE, 'scripts', 'test_p12_regression.py'), '-v',
+                  timeout=300, cwd=PKG)
 check('◑28 P12 标签/状态/C40/显式桥接/五码与多格式真实CLI回归',
       _p12.returncode == 0 and re.search(r'(?m)^OK$', _p12.stderr) is not None,
       (_p12.stdout + _p12.stderr)[-2000:])
@@ -2832,6 +2841,90 @@ _new_scripts = ["init_project_tree.py", "build_asset_board.py", "absorb_candidat
 check("[E*39] 三个新脚本在位且可编译",
       all(os.path.exists(os.path.join(BASE, "scripts", f)) for f in _new_scripts),
       "缺: " + ", ".join(f for f in _new_scripts if not os.path.exists(os.path.join(BASE, "scripts", f))))
+
+# 上架资料是现有红果交付域的增量，不新增第二份规则文档；这些检查只验证
+# 「权威文件已挂线、脚本仍消费同一组表单阈值」，不复制或锁定平台经验值。
+_upload_script = os.path.join(BASE, "scripts", "build_upload_assets.py")
+_upload_src = read(_upload_script) if os.path.exists(_upload_script) else ""
+_upload_spec = read(os.path.join(BASE, "references", "redfruit-delivery-spec.md"))
+_upload_json = read(os.path.join(BASE, "references", "platform-publishing-specs.json"))
+_init_tree = read(os.path.join(BASE, "scripts", "init_project_tree.py"))
+check("[E*39] 上架生成器存在且已挂到 SKILL 脚本树与路由",
+      os.path.exists(_upload_script) and "build_upload_assets.py" in skill_corpus
+      and all(k in skill_corpus for k in ("/上架资料", "/平台封面"))
+      and ("上架字段与四平台封面" in skill_corpus or "上架字段、五平台封面与红果时长硬门槛" in skill_corpus))
+check("[E*39] 上架权威登记表单阈值与四平台封面，脚本同源消费",
+      all(k in _upload_spec for k in ("最多 20 字", "100 < 字数 < 200", "已完结 / 连载中",
+                                      "是否 AI 作品", "红果 | **7:10**", "抖音 | **2:3**",
+                                      "小红书 | **3:4**", "微信视频号 | **6:7**",
+                                      "build_upload_assets.py"))
+      and all(k in _upload_src for k in ("TITLE_MAX = 20", "DESCRIPTION_MIN_EXCLUSIVE = 100",
+                                         "DESCRIPTION_MAX_EXCLUSIVE = 200", '"红果"', '"抖音"',
+                                         '"小红书"', '"视频号"', '"B站"'))
+      and 'MIN_EPISODE_SECONDS = 120.0' in _upload_src
+      and '"episode_duration"' in _upload_json
+      and '"bilibili"' in _upload_json
+      and all(k in _upload_json for k in ('"verified_at"', '"hongguo"', '"douyin"',
+                                          '"xiaohongshu"', '"shipinhao"')))
+check("[E*39] 红果单集≥2分钟硬约束已写入权威与机读规格",
+      all(k in _upload_spec for k in ("单集时长", "≥ 120 秒", "≥ 1200 秒", "单集 ≥2 分钟硬约束"))
+      and '"minimum_seconds": 120' in _upload_json)
+check("[E*39] 新项目目录包含四平台封面与上架资料落位",
+      all(k in _outdoc for k in ("上架信息.json", "平台发布资料.json", "listing/作品上传信息.txt",
+                                 "红果/", "抖音/", "小红书/", "视频号/"))
+      and all(k in _init_tree for k in ("06_delivery/cover/红果", "06_delivery/cover/抖音",
+                                        "06_delivery/cover/小红书", "06_delivery/cover/视频号")))
+check("[E*39] 上架生成明确不上传、不发布且默认防覆盖",
+      all(k in _upload_spec for k in ("不上传、不发布", "--overwrite", "--validate-only"))
+      and all(k in _upload_src for k in ("--validate-only", "--overwrite")))
+
+# ------------------------------------------------- [E*40] 导演台前端排版域
+# 病灶（2026-11-29 用户实测「视频超出窗口了」）：短剧成片是 9:16，
+# 前端播放器写成 width:100% 时高度被算成容器宽 × 1.78（505 宽 → 900 高），
+# 直接顶出窗口；另一类病灶是 max-height:100% 的包含块高度为 auto，
+# 百分比上限静默失效（全集连播 552×981）。两条都必须由本域真断言兜住，
+# 否则「改了样式忘了改规则」会静默复发。
+section("[E*40] 导演台前端排版域（竖屏播放器限高 · 2026-11-29）")
+_dc_doc = read(os.path.join(BASE, "references", "director-console.md"))
+_ui_html = read(os.path.join(BASE, "scripts", "director_ui.html"))
+_ui_test = read(os.path.join(BASE, "scripts", "test_director_ui_contract.py"))
+
+check("[E*40] 播放器限高铁律已落在唯一权威（director-console.md §九·补二）",
+      "九·补二" in _dc_doc
+      and all(k in _dc_doc for k in ("播放器排版铁律", "禁「按宽度撑满且不限高」",
+                                    "禁百分比高度上限依赖 auto 包含块", "min-height:0",
+                                    "登记", "test_video_players_are_bounded_to_viewport",
+                                    "install_director_console.py")))
+
+
+def _video_css_rules(src):
+    """抽出 director_ui.html 中所有作用在 video 上的 CSS 规则（去注释）。"""
+    blocks = re.findall(r"<style[^>]*>([\s\S]*?)</style>", src)
+    css = re.sub(r"/\*[\s\S]*?\*/", "", "\n".join(blocks))
+    out = []
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        sel = sel.strip()
+        if re.search(r"\bvideo\b|\.media\b|\.seg-video\b", sel):
+            out.append((sel, body.replace(" ", "")))
+    return out
+
+
+_vrules = _video_css_rules(_ui_html)
+_vbad_cap = [s for s, b in _vrules if "max-height" not in b]
+_vbad_w100 = [s for s, b in _vrules if "width:100%" in b and "max-height" not in b]
+_vbad_fit = [s for s, b in _vrules
+             if (s.startswith(".media") or s.startswith(".seg-video"))
+             and ("object-fit:contain" not in b or "height:auto" not in b)]
+check(f"[E*40] director_ui.html 每条 video 规则都有高度上限（实测 {len(_vrules)} 条）",
+      len(_vrules) >= 5 and not _vbad_cap,
+      "缺高度上限: " + ", ".join(_vbad_cap) if _vbad_cap else "规则数量异常")
+check("[E*40] director_ui.html 无「width:100% 且不限高」写法",
+      not _vbad_w100, "违规: " + ", ".join(_vbad_w100) if _vbad_w100 else "")
+check("[E*40] 竖屏播放器（.media / .seg-video）等比缩放不裁切",
+      not _vbad_fit, "违规: " + ", ".join(_vbad_fit) if _vbad_fit else "")
+check("[E*40] 播放器限高回归用例在位",
+      "test_video_players_are_bounded_to_viewport" in _ui_test
+      and "max-height" in _ui_test)
 
 # ------------------------------ 现行工作流边界（总控与权威文件共同约束）
 _aspect_current = read(os.path.join(refs_dir, "aspect-ratio-adaptation.md"))

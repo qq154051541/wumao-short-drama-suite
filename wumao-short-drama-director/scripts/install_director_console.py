@@ -9,7 +9,7 @@
 
 落地内容：
     <root>/导演台/{director_server.py,director_ui.html,director_studio.html,
-                     continuity.py,h3_spec.py,使用说明.md}
+                     continuity.py,h3_spec.py,platform_publishing_specs.json,使用说明.md}
     <root>/启动导演台.bat                  （GBK，兼容中文 Windows）
     <root>/00_source/PROJECT_INFO.json     （仅在缺失时创建，不覆盖已有值）
     <root>/导演台/安装清单.json            （版本 + 每个文件 sha256）
@@ -30,7 +30,7 @@ import tempfile
 import time
 from pathlib import Path
 
-CONSOLE_VERSION = "1.5.0"
+CONSOLE_VERSION = "1.7.0"
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SRC_DIR = Path(__file__).resolve().parent
 PAYLOAD = (
@@ -39,7 +39,17 @@ PAYLOAD = (
     "director_studio.html",
     "continuity.py",
     "h3_spec.py",
+    "platform_publishing_specs.json",
 )
+# 平台发布规格的唯一权威在 references/（数据源文件用连字符命名），
+# 安装到项目 导演台/ 时改成下划线名，与 director_server.py 的 PLATFORM_SPEC_NAMES 对齐。
+_SRC_OVERRIDE = {
+    "platform_publishing_specs.json": SKILL_DIR / "references" / "platform-publishing-specs.json",
+}
+
+
+def payload_src(name: str) -> Path:
+    return _SRC_OVERRIDE.get(name) or (SRC_DIR / name)
 TARGET_DIR = "导演台"
 TARGET_DIR_LEGACY = "director"
 MANIFEST = "安装清单.json"
@@ -214,20 +224,29 @@ python <技能目录>/scripts/install_director_console.py --root . --check
 
 | 目录 | 内容 | 升级时 |
 |---|---|---|
-| `导演台/`（本目录） | 程序：后端、两个前端、连续性校验、H3 剧本转换 | 覆盖（旧文件备份到 `旧版本备份/`） |
+| `导演台/`（本目录） | 程序：后端、两个前端、连续性校验、H3 剧本转换、平台发布规格 | 覆盖（旧文件备份到 `旧版本备份/`） |
 | `../导演台数据/` | 数据：任务、镜状态、段进度、历史快照、提交剧本、临时文件 | **不动** |
 
 状态文件只写 `导演台数据/`，不再散到 `_tmp/` 或 `07_reports/`。详见 `../导演台数据/说明.md`。
 
 > **命名约定**：目录、说明、清单、启动脚本一律中文；`.py` 程序文件名保留英文——Python 的模块名与 `import` 必须一致，改名只会增加断链风险。
 
-## 审阅与制作（导演台 1.4）
+## 审阅与制作（导演台 1.5）
 
 - 在「生产看板」按集和审阅状态筛选，点段进入现有分镜工作区。
 - 在段详情选择镜头写批注，逐项解决待办；确认当前版本后签审，需修改可退回。
 - 签审只代表当前提示词、账本与参考素材的人工审阅。改提示词、账本、参考图配置，或替换同名图片后，旧签审会过期；不等于实际成片验收。
 - 「分镜节奏预演」按已知镜头时长播放文字画面与台词，不调用模型，不生成视频；未知时长显示待补。
+- 提示词、分镜、人物连续性、审阅意见与资产设置分别记录未保存状态；切段、切视图、刷新或关闭前会提示，保存期间的新输入不会被旧响应覆盖。
+- 键盘用户可用 Tab/方向键操作标签与导航；灯箱和窄屏侧栏支持焦点圈定、Escape 关闭与焦点恢复。
 - 批注与签审存入 `../导演台数据/审阅记录.json`，升级程序保留数据。保存和签审不会自动出图出片。
+
+## 平台发布（导演台 1.6）
+
+- 侧栏顶部显示小说原名（读 `00_source/PROJECT_INFO.json` 的 `title`），点它直接进「平台发布」。
+- 「平台发布」展示红果 / 抖音 / 小红书 / 视频号的标题、短标题、备选标题、描述、标签、各比例封面与平台规格；字数徽章只是自检，发布页计数为准。
+- 文案来自 `06_delivery/平台发布资料.json`；封面来自 `06_delivery/cover/<平台>/`，缺失时卡片会写明「未生成」，不拿别的尺寸顶替。
+- 该视图只读本地文件，不登录任何平台、不上传、不发布。
 
 ## 范围限制：只做中文短剧
 
@@ -272,7 +291,7 @@ python 导演台/director_server.py --root . --check
 出片前必须先 capture 一次成功任务：
 
 ```powershell
-python "$HOME/.workbuddy/skills/comfyui-h3-local-runner/scripts/h3_runner.py" capture --project . --prompt-id <成功的prompt_id>
+python "$HOME/.qoder/skills/comfyui-h3-local-runner/scripts/h3_runner.py" capture --project . --prompt-id <成功的prompt_id>
 ```
 
 未 capture 时总览页会显示「分镜出片 本地 H3 未就绪」并给出原因，不会假装能出片。
@@ -307,7 +326,7 @@ def plan(root: Path):
     target = root / TARGET_DIR
     missing, stale, same = [], [], []
     for name in PAYLOAD:
-        src, dst = SRC_DIR / name, target / name
+        src, dst = payload_src(name), target / name
         if not dst.is_file():
             missing.append(name)
         elif sha256(dst) != sha256(src):
@@ -398,7 +417,7 @@ def install(root: Path, quiet: bool = False) -> dict:
     backups = []
 
     for name in missing + stale:
-        src, dst = SRC_DIR / name, target / name
+        src, dst = payload_src(name), target / name
         if not src.is_file():
             raise FileNotFoundError(f"技能包缺文件：{src}")
         if dst.is_file():

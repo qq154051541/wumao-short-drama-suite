@@ -180,9 +180,11 @@ textarea.editor{width:100%;min-height:200px;padding:10px;border:1px solid var(--
 .work-tabs button.on{background:var(--neon);border-color:var(--neon);color:#fff}
 .work-pane{display:none}
 .work-pane.on{display:block}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--neon);outline-offset:3px}
 .foot{margin-top:40px;font-size:11px;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:14px}
 #toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:2px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
 #toast.show{opacity:1}
+#toast.error{background:var(--seal)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{
   .btn,.segbar,.tray,.pick,.work-tabs{display:none!important}
@@ -243,41 +245,43 @@ textarea.editor{width:100%;min-height:200px;padding:10px;border:1px solid var(--
   <section class="top-sec">
     <div class="sec-h"><span class="no">04</span><h2>工作区</h2>
       <span class="hint">剧本 / 分镜 / 提示词 / 参考图 / 成片共用同一段数据</span></div>
-    <div class="work-tabs">
-      <button data-w="ledger" class="on" onclick="work('ledger')">完整台账 JSON</button>
-      <button data-w="script" onclick="work('script')">剧本</button>
-      <button data-w="board" onclick="work('board')">分镜画格墙</button>
-      <button data-w="prompt" onclick="work('prompt')">提示词</button>
-      <button data-w="refs" onclick="work('refs')">参考图</button>
-      <button data-w="media" onclick="work('media')">成片 / QC</button>
+    <div class="work-tabs" role="tablist" aria-label="站位印张工作区" onkeydown="workTabKey(event)">
+      <button type="button" role="tab" id="tab-ledger" aria-controls="work-ledger" aria-selected="true" data-w="ledger" class="on" onclick="work('ledger')">完整台账 JSON</button>
+      <button type="button" role="tab" id="tab-script" aria-controls="work-script" aria-selected="false" tabindex="-1" data-w="script" onclick="work('script')">剧本</button>
+      <button type="button" role="tab" id="tab-board" aria-controls="work-board" aria-selected="false" tabindex="-1" data-w="board" onclick="work('board')">分镜画格墙</button>
+      <button type="button" role="tab" id="tab-prompt" aria-controls="work-prompt" aria-selected="false" tabindex="-1" data-w="prompt" onclick="work('prompt')">提示词</button>
+      <button type="button" role="tab" id="tab-refs" aria-controls="work-refs" aria-selected="false" tabindex="-1" data-w="refs" onclick="work('refs')">参考图</button>
+      <button type="button" role="tab" id="tab-media" aria-controls="work-media" aria-selected="false" tabindex="-1" data-w="media" onclick="work('media')">成片 / QC</button>
     </div>
-    <div class="work-pane on" id="work-ledger">
+    <div class="work-pane on" id="work-ledger" role="tabpanel" aria-labelledby="tab-ledger" tabindex="0">
       <label class="fld">完整 ledger JSON（修改后旧报告立即失效）
         <textarea id="ledgerJSON" class="editor" spellcheck="false" oninput="ledgerEdited()"></textarea></label>
       <div id="ledgerLocal" class="ct-msg"></div>
     </div>
-    <div class="work-pane" id="work-script"><div id="scriptBox" class="ct-msg"></div></div>
-    <div class="work-pane" id="work-board"><div id="boardBox"></div></div>
-    <div class="work-pane" id="work-prompt">
+    <div class="work-pane" id="work-script" role="tabpanel" aria-labelledby="tab-script" tabindex="0" hidden><div id="scriptBox" class="ct-msg"></div></div>
+    <div class="work-pane" id="work-board" role="tabpanel" aria-labelledby="tab-board" tabindex="0" hidden><div id="boardBox"></div></div>
+    <div class="work-pane" id="work-prompt" role="tabpanel" aria-labelledby="tab-prompt" tabindex="0" hidden>
       <label class="fld">prompt.txt（可编辑后保存）
-        <textarea id="promptBox" class="editor" spellcheck="false"></textarea></label>
-      <button class="btn" onclick="savePrompt()">保存提示词</button>
-      <button class="btn pri" onclick="regenSegment()">按当前提示词重新生成</button>
+        <textarea id="promptBox" class="editor" spellcheck="false" oninput="promptEdited()"></textarea></label>
+      <div id="promptLocal" class="ct-msg" aria-live="polite"></div>
+      <button class="btn" id="btnPromptSave" onclick="savePrompt()">保存提示词</button>
+      <button class="btn pri" id="btnRegen" onclick="regenSegment()">按当前提示词重新生成</button>
     </div>
-    <div class="work-pane" id="work-refs"><div id="refsBox"></div></div>
-    <div class="work-pane" id="work-media"><div id="mediaBox"></div></div>
+    <div class="work-pane" id="work-refs" role="tabpanel" aria-labelledby="tab-refs" tabindex="0" hidden><div id="refsBox"></div></div>
+    <div class="work-pane" id="work-media" role="tabpanel" aria-labelledby="tab-media" tabindex="0" hidden><div id="mediaBox"></div></div>
   </section>
 
   <footer class="foot">导演台 · 站位印张版 ｜ 数据来自本地服务；text_only / film_verified 如实标注，画面须另行验片。</footer>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>
 "use strict";
 /* =========================================================
    数据层：所有事实来自服务端 API；本地工作稿只存 localStorage
    ========================================================= */
 let MANIFEST=null, SEG=null, DETAIL=null, LEDGER=null, REPORT=null, DIRTY=false, BUSY=false;
-const DRAFT_KEY=()=>'studio-draft:'+(MANIFEST?.root||'')+':'+(SEG||'');
+let PROMPT_BASE='', PROMPT_DIRTY=false, EDIT_REVISION=0, LOAD_TOKEN=0;
+const DRAFT_KEY=(seg=SEG)=>'studio-draft:'+(MANIFEST?.root||'')+':'+(seg||'');
 const FACINGS=[['NW','西北'],['N','正北'],['NE','东北'],['W','正西'],['E','正东'],['SW','西南'],['S','正南'],['SE','东南']];
 const POSTURES=[['standing','站着'],['seated','坐着'],['crouching','蹲着'],['lying','躺着']];
 const SIDES=[['left','左'],['right','右'],['center','中']];
@@ -285,23 +289,53 @@ const $=id=>document.getElementById(id);
 const arr=v=>Array.isArray(v)?v:[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const xy=o=>o&&['x','y'].every(k=>typeof o[k]==='number'&&isFinite(o[k])&&o[k]>=0&&o[k]<=100);
-function toast(msg,ms=2400){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms);}
-async function api(path,opt){const r=await fetch(path,opt);return r.json();}
-
-function markDirty(on){DIRTY=on;const el=$('dirtyState');el.textContent=on?'页面已改动 · 未导出':'与文件版本一致';el.classList.toggle('dirty',on);$('btnRestore').hidden=!on;localStorage.setItem(DRAFT_KEY(),JSON.stringify(LEDGER));}
-function saveDraftLocal(){if(SEG&&LEDGER)localStorage.setItem(DRAFT_KEY(),JSON.stringify(LEDGER));}
-function loadDraftLocal(){try{const s=localStorage.getItem(DRAFT_KEY());return s?JSON.parse(s):null;}catch(e){return null;}}
-function restoreDraft(){localStorage.removeItem(DRAFT_KEY());markDirty(false);toast('已丢弃本地改动');loadSegment(SEG,true);}
+function toast(msg,ms=2400){const t=$('toast');t.textContent=msg;t.classList.toggle('error',ms>=5000);t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms);}
+function errorText(e,prefix){return prefix+(e?.message||String(e));}
+function invalidateReport(message){
+  REPORT=null;
+  $('gatePill').textContent='质量门 · 待重新校验';$('gatePill').className='gatepill review';
+  $('gateList').innerHTML=`<li class="bad"><span class="m">!</span><span>${esc(message)}</span></li>`;
+  $('gateSummary').textContent='当前输入尚未取得服务端报告；未通过前不得生成。';
+  $('gateAlert').innerHTML=`<div class="galert"><b>旧质量门已失效</b><span>${esc(message)}</span></div>`;
+  $('segMeta').textContent=$('segMeta').textContent.replace(/状态\s+\S+/,'状态 待重新校验');
+}
+async function api(path,opt){const r=await fetch(path,opt);let data=null;try{data=await r.json();}catch(e){throw Error('HTTP '+r.status+' · 响应不是有效 JSON');}return {data,response:r};}
+function requireSeg(){if(!SEG)throw Error('尚未选择段落');return SEG;}
+function markDirty(on){
+  DIRTY=!!on;
+  if(on){saveDraftLocal();}else{try{localStorage.removeItem(DRAFT_KEY());}catch(e){toast(errorText(e,'本地草稿清理失败：'),5000);}}
+  syncDirtyState();
+}
+function saveDraftLocal(){if(SEG&&LEDGER)localStorage.setItem(DRAFT_KEY(),JSON.stringify(ledgerForSave()));}
+function loadDraftLocal(seg=SEG){try{const s=localStorage.getItem(DRAFT_KEY(seg));return s?JSON.parse(s):null;}catch(e){return null;}}
+function hasUnsavedChanges(){return DIRTY||PROMPT_DIRTY;}
+function confirmDiscard(action){
+  const parts=[];
+  if(DIRTY)parts.push('连续性台账');
+  if(PROMPT_DIRTY)parts.push('prompt.txt');
+  return !parts.length||confirm(action+'将丢弃未保存的'+parts.join('与')+'改动。继续？');
+}
+function restoreDraft(){
+  if(BUSY)return;
+  try{localStorage.removeItem(DRAFT_KEY());}catch(e){toast(errorText(e,'本地草稿删除失败：'),5000);return;}
+  markDirty(false);toast('已丢弃本地改动');loadSegment(SEG,true);
+}
 function exportJSON(){
-  const blob=new Blob([JSON.stringify(ledgerForSave(),null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=SEG+'-continuity.json';a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1200);
-  markDirty(false);toast('已导出 '+SEG+'-continuity.json');
+  if(BUSY)return;
+  try{
+    if(!SEG)throw Error('尚未选择段落');
+    const blob=new Blob([JSON.stringify(ledgerForSave(),null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=SEG+'-continuity.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1200);
+    markDirty(false);toast('已导出 '+SEG+'-continuity.json');
+  }catch(e){toast(errorText(e,'导出失败：'),5000);}
 }
 function importJSON(input){
+  if(BUSY){input.value='';return;}
+  const seg=SEG;
   const f=input.files&&input.files[0];if(!f)return;
-  const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(d.segment!==SEG)throw Error('segment 与当前段不一致：'+d.segment);LEDGER=d;syncFromLedger();markDirty(true);renderAll();toast('已导入工作稿');}catch(e){toast('导入失败：'+e.message);}input.value='';};rd.readAsText(f);
+  const rd=new FileReader();rd.onload=()=>{try{if(seg!==SEG)throw Error('读取期间段落已变化，请重新导入');const d=JSON.parse(rd.result);if(!d||Array.isArray(d)||typeof d!=='object')throw Error('台账必须为 JSON 对象');if(d.segment!==SEG)throw Error('segment 与当前段不一致：'+d.segment);LEDGER=d;syncFromLedger();EDIT_REVISION++;markDirty(true);invalidateReport('已导入台账，须重新校验。');renderAll();toast('已导入工作稿');}catch(e){toast(errorText(e,'导入失败：'),5000);}input.value='';};rd.onerror=()=>{toast(errorText(rd.error,'导入失败：'),5000);input.value='';};rd.readAsText(f);
 }
 
 /* =========================================================
@@ -393,6 +427,7 @@ function renderGate(){
     alert.innerHTML=`<div class="galert"><b>质量门未通过（${st}）</b><span>共 ${countIssues()} 项待处理；未通过前不得生成。请把下方俯视图改到位，再点「校验并同步提示词」。</span></div>`;
   }else alert.innerHTML='';
 }
+function canRegenerate(){return REPORT?.status==='pass'&&REPORT?.evidence?.speaker_binding_verified===true&&!arr(REPORT?.reference_errors).length;}
 function renderSceneCards(){
   const box=$('sceneCards'),shots=arr(LEDGER?.shots);
   if(!shots.length){box.innerHTML='<div class="card">本段暂无镜头台账。可先在「完整台账 JSON」补 shots，或用下方按钮建空白台账。</div>';return;}
@@ -425,6 +460,7 @@ function renderSceneCards(){
 function renderRoom(i,shot){
   const room=document.querySelector(`[data-room="${i}"]`);if(!room)return;
   room.querySelectorAll('.thing,.token').forEach(n=>n.remove());
+  room.querySelectorAll('.thing.lit').forEach(n=>n.classList.remove('lit'));
   const plate=$('locCards');
   for(const o of objects()){
     const b=objBox(o);if(!b)continue;
@@ -444,7 +480,12 @@ function renderRoom(i,shot){
   const absent=characters().filter(c=>c.opening?.presence===false);
   chips.innerHTML=absent.length?absent.map(c=>`<span class="chip" data-ch="${esc(c.id)}">${esc(c.name||c.id)}</span>`).join(''):'<span class="none">无</span>';
   chips.querySelectorAll('.chip').forEach(ch=>ch.onpointerdown=ev=>startChipDrag(ev,i,ch));
+  syncSelection(i);
   renderSide(i,shot);
+}
+function syncSelection(i){
+  const sel=arr(LEDGER?._selected)[i];
+  document.querySelectorAll(`[data-room="${i}"] .token`).forEach(t=>t.classList.toggle('sel',!!sel&&t.dataset.ch===sel));
 }
 function facingAngle(f){return ({N:0,NE:45,E:90,SE:135,S:180,SW:225,W:270,NW:315})[f]??0;}
 function renderSide(i,shot){
@@ -496,7 +537,8 @@ function renderWorkspaces(){
   $('boardBox').innerHTML=shots.length?`<div class="shots-wall">${shots.map((s,i)=>`<div class="shot-card-mini"><div class="hd2">${i+1} · ${esc(s.time||'')} · ${esc(s.shot||'')}</div>
     <div class="frame">${s.frame?`<img src="/file/${encodeURIComponent(s.frame)}" alt="抽帧">`:'<div class="plate-empty">无抽帧</div>'}</div>
     <div class="bd"><b>${esc(s.action||'')}</b><br>${s.dialogue?`<i>「${esc(s.dialogue)}」</i><br>`:''}<span class="badge soft">${esc(s.camera||'')}</span></div></div>`).join('')}</div>`:'<div class="card">暂无分镜数据。</div>';
-  if($('promptBox').value!==(DETAIL?.prompt_txt||''))$('promptBox').value=DETAIL?.prompt_txt||'';
+  if(!BUSY&&$('promptBox').value!==(DETAIL?.prompt_txt||''))$('promptBox').value=DETAIL?.prompt_txt||'';
+  syncDirtyState();
   $('refsBox').innerHTML=arr(DETAIL?.pictures).length?`<table><tr><th>槽位</th><th>图</th><th>用途</th></tr>${arr(DETAIL.pictures).map(p=>`<tr><td>${esc(p.slot)}</td><td>${p.file?`<img src="/file/${encodeURIComponent(p.file)}" style="width:120px">`:'缺图'}</td><td>${esc(p.role)}</td></tr>`).join('')}</table>`:'<div class="card">暂无参考图。</div>';
   $('mediaBox').innerHTML=`<div class="card"><p>正式成片：${DETAIL?.clip?`<a href="/file/${encodeURIComponent(DETAIL.clip)}" target="_blank">${esc(DETAIL.clip)}</a>`:'无'}</p>
     <p>重生成版：${DETAIL?.regen?`<a href="/file/${encodeURIComponent(DETAIL.regen)}" target="_blank">${esc(DETAIL.regen)}</a>`:'无'}</p>
@@ -506,7 +548,37 @@ function renderWorkspaces(){
 function renderAll(){renderKpis();renderGate();renderSceneCards();renderLocations();renderWorkspaces();syncLedgerJSON();}
 function syncLedgerJSON(){$('ledgerJSON').value=JSON.stringify(LEDGER,null,2);}
 function syncFromLedger(){LEDGER._selected=[];$('ledgerJSON').value=JSON.stringify(LEDGER,null,2);}
-function ledgerEdited(){try{const v=JSON.parse($('ledgerJSON').value);LEDGER=v;markDirty(true);renderKpis();renderSceneCards();renderLocations();$('ledgerLocal').textContent='本地 JSON 已解析；旧报告已失效，须重新校验。';}catch(e){$('ledgerLocal').textContent='JSON 错误：'+e.message;}}
+function syncDirtyState(){
+  const el=$('dirtyState'),parts=[];
+  if(BUSY)parts.push('服务端处理中');
+  if(DIRTY)parts.push('台账未保存');
+  if(PROMPT_DIRTY)parts.push('提示词未保存');
+  el.textContent=parts.length?parts.join(' · '):'与文件版本一致';el.classList.toggle('dirty',parts.length>0);
+  $('btnRestore').hidden=!DIRTY;
+  $('btnPromptSave').disabled=BUSY;
+  $('btnRegen').disabled=BUSY||!canRegenerate();
+}
+function invalidateEditedState(message){
+  EDIT_REVISION++;
+  REPORT=null;invalidateReport(message);
+  renderKpis();syncDirtyState();
+}
+function ledgerEdited(){
+  try{
+    const v=JSON.parse($('ledgerJSON').value);
+    if(!v||Array.isArray(v)||typeof v!=='object')throw Error('ledger 必须为 JSON 对象');
+    if(v.segment!==SEG)throw Error('segment 与当前段不一致：'+v.segment);
+    LEDGER=v;markDirty(true);invalidateEditedState('台账已修改，旧报告已失效；保存或重新编译后才可生成。');
+    renderSceneCards();renderLocations();
+    $('ledgerLocal').textContent='本地 JSON 已解析；旧报告已失效，须重新校验。';
+  }catch(e){$('ledgerLocal').textContent='JSON 错误：'+e.message+'。当前改动未应用到台账，请修正后再保存。';}
+}
+function promptEdited(){
+  PROMPT_DIRTY=$('promptBox').value!==PROMPT_BASE;
+  if(PROMPT_DIRTY)invalidateEditedState('提示词已修改，旧质量门已失效；请先保存，再校验并同步提示词。');
+  $('promptLocal').textContent=PROMPT_DIRTY?'提示词有未保存改动；切换或刷新前会确认。':'提示词与已读取文件版本一致。';
+  syncDirtyState();
+}
 
 /* =========================================================
    交互：拖拽 / 选中 / 修改
@@ -515,6 +587,7 @@ let DRAG=null;
 function startDrag(ev,i,c,node){
   if(BUSY||ev.button!==0)return;ev.preventDefault();node.setPointerCapture(ev.pointerId);
   node.classList.add('lifted');(LEDGER._selected||(LEDGER._selected=[]))[i]=c.id;
+  syncSelection(i);renderSide(i,arr(LEDGER?.shots)[i]||{});
   const room=node.closest('.room');DRAG={kind:'token',i,c,node,room};
   node.onpointermove=e=>moveDrag(e);node.onpointerup=endDrag;node.onpointercancel=endDrag;
 }
@@ -549,103 +622,201 @@ function endDrag(){
   DRAG=null;
 }
 function placeAt(i,c,px,py,fromTray){
+  if(!c)return;
   const s=openingOf(c),o=nearestObject(px,py),side=sideOf(o,px,py);
   if(o){s.anchor_object=o.id;s.side=side;s.x=Math.round(px*10)/10;s.y=Math.round(py*10)/10;
     const f=facingTo(o,{x:px,y:py});if(f)s.facing=f;}
   else{s.x=Math.round(px*10)/10;s.y=Math.round(py*10)/10;}
-  if(fromTray)s.presence=true;
-  markDirty(true);renderSceneCards();
+  if(fromTray){s.presence=true;(LEDGER._selected||(LEDGER._selected=[]))[i]=c.id;}
+  markDirty(true);invalidateEditedState('开场站位已修改，旧报告已失效；须重新校验。');renderSceneCards();renderKpis();
 }
 function setPose(i){const t=document.querySelector(`[data-pick="${i}"]`);return t?t.dataset.ch:null;}
 function setState(i,cid,field,value){
-  const c=characters().find(c=>c.id===cid);if(!c)return;openingOf(c)[field]=value;markDirty(true);renderSceneCards();
+  const c=characters().find(c=>c.id===cid);if(!c)return;openingOf(c)[field]=value;markDirty(true);invalidateEditedState('人物状态已修改，旧报告已失效；须重新校验。');renderSceneCards();renderKpis();
 }
 function togglePresence(i,cid){
-  const c=characters().find(c=>c.id===cid);if(!c)return;const s=openingOf(c);s.presence=s.presence===false;markDirty(true);renderSceneCards();
+  const c=characters().find(c=>c.id===cid);if(!c)return;const s=openingOf(c);s.presence=s.presence===false;markDirty(true);invalidateEditedState('人物在场状态已修改，旧报告已失效；须重新校验。');renderSceneCards();renderKpis();
 }
 function copySentence(i){const t=document.querySelector(`[data-sentence="${i}"]`)?.textContent||'';navigator.clipboard?.writeText(t).then(()=>toast('走位句已复制')).catch(()=>toast('复制失败'));}
 function work(name){
-  document.querySelectorAll('.work-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.w===name));
-  document.querySelectorAll('.work-pane').forEach(p=>p.classList.toggle('on',p.id==='work-'+name));
+  document.querySelectorAll('.work-tabs button').forEach(b=>{const on=b.dataset.w===name;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
+  document.querySelectorAll('.work-pane').forEach(p=>{const on=p.id==='work-'+name;p.classList.toggle('on',on);p.hidden=!on;});
+}
+function workTabKey(e){
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  const tabs=[...document.querySelectorAll('.work-tabs button')];if(!tabs.length)return;
+  const current=Math.max(0,tabs.indexOf(document.activeElement));let next=current;
+  if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else next=(current+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+  e.preventDefault();work(tabs[next].dataset.w);tabs[next].focus();
 }
 
 /* =========================================================
    服务端交互
    ========================================================= */
 async function reloadAll(){
+  if(BUSY)return;
+  if(!confirmDiscard('刷新'))return;
+  const token=++LOAD_TOKEN;BUSY=true;syncDirtyState();
   try{
-    MANIFEST=await api('/api/manifest');fillSelects();
-    const select=$('segSelect');const target=SEG||select.value;
-    if(target)await loadSegment(target);
-    toast('数据已刷新');
-  }catch(e){toast('刷新失败：'+e.message);}
+    const {data,response}=await api('/api/manifest');if(token!==LOAD_TOKEN)return;
+    if(!response.ok||!data||typeof data!=='object')throw Error(data?.error||('HTTP '+response.status));
+    MANIFEST=data;fillSelects();
+    const target=SEG||arr(MANIFEST?.episodes).flatMap(e=>arr(e.segs).map(s=>s.id))[0]||$('segSelect').value;
+    if(target)await loadSegmentData(target,token,true);
+    if(token===LOAD_TOKEN)toast('数据已刷新');
+  }catch(e){if(token===LOAD_TOKEN)toast(errorText(e,'刷新失败：'),5000);}
+  finally{if(token===LOAD_TOKEN){BUSY=false;syncDirtyState();}}
 }
 function fillSelects(){
   const seg=$('segSelect'),ep=$('epSelect');
   seg.innerHTML=arr(MANIFEST?.episodes).flatMap(e=>arr(e.segs).map(s=>`<option value="${esc(s.id)}">${esc(e.id)} · ${esc(s.id)} ${esc(s.title||'')}</option>`)).join('');
   ep.innerHTML=arr(MANIFEST?.episodes).map(e=>`<option value="${esc(e.id)}">${esc(e.id)} · ${esc(e.title||'')}</option>`).join('');
 }
-function selectSegment(seg){if(!seg)return;loadSegment(seg);}
+function selectSegment(seg){
+  if(!seg||BUSY)return;
+  if(!confirmDiscard('切换段落')){$('segSelect').value=SEG||'';return;}
+  loadSegment(seg);
+}
 async function selectEpisode(ep){
-  if(!ep)return;const e=arr(MANIFEST?.episodes).find(e=>e.id===ep);
-  if(e&&e.segs?.length)await loadSegment(e.segs[0].id);
+  if(!ep||BUSY)return;const e=arr(MANIFEST?.episodes).find(e=>e.id===ep);
+  if(e&&e.segs?.length){
+    const seg=e.segs[0].id;
+    if(!confirmDiscard('切换段落')){$('epSelect').value=arr(MANIFEST?.episodes).find(e=>arr(e.segs).some(s=>s.id===SEG))?.id||'';return;}
+    await loadSegment(seg);
+  }
 }
 async function loadSegment(seg,force){
-  if(BUSY)return;if(DIRTY&&!force&&!confirm('本地工作稿尚未导出，切换将丢弃改动。继续？'))return;
-  BUSY=true;SEG=seg;
-  try{
-    const [detail,cont]=await Promise.all([api('/api/segment/'+encodeURIComponent(seg)),api('/api/continuity/'+encodeURIComponent(seg))]);
-    DETAIL=detail;REPORT=cont.report||null;
-    const local=loadDraftLocal();
-    LEDGER=local||cont.ledger||{schema:'wumao-continuity/1.0',segment:seg,scene:'',objects:[],characters:[],shots:[]};
-    LEDGER._selected=[];DIRTY=!!local;markDirty(DIRTY);
-    $('titleSub').textContent=(MANIFEST?.title||'剧目')+' / '+seg+' / '+(LEDGER.scene||DETAIL?.title||'场景待补');
-    const ep=arr(MANIFEST?.episodes).find(e=>arr(e.segs).some(s=>s.id===seg));
-    if(ep)$('epSelect').value=ep.id;$('segSelect').value=seg;
-    $('segMeta').textContent=`时长 ${DETAIL?.duration||0}s ｜ 参考图 ${arr(DETAIL?.pictures).length} 张 ｜ 状态 ${REPORT?.status||'未校验'}`;
-    renderAll();
-    // 剧本另取
-    if(ep){const md=await api('/api/episode/'+encodeURIComponent(ep.id));$('scriptBox').textContent=md.markdown||'无剧本';}
-  }catch(e){toast('读取失败：'+e.message);}
-  finally{BUSY=false;}
+  if(BUSY){toast('服务端处理中，请稍候',3000);return false;}
+  if(!force&&!confirmDiscard('切换段落'))return false;
+  const token=++LOAD_TOKEN;BUSY=true;syncDirtyState();
+  try{return await loadSegmentData(seg,token,!!force);}
+  catch(e){if(token===LOAD_TOKEN)toast(errorText(e,'读取失败：'),5000);return false;}
+  finally{if(token===LOAD_TOKEN){BUSY=false;syncDirtyState();}}
 }
-function ledgerForSave(){const copy=JSON.parse(JSON.stringify(LEDGER));delete copy._selected;return copy;}
+async function loadSegmentData(seg,token,force=false){
+  const [{data:detail,response:detailResponse},{data:cont,response:contResponse}]=await Promise.all([api('/api/segment/'+encodeURIComponent(seg)),api('/api/continuity/'+encodeURIComponent(seg))]);
+  if(token!==LOAD_TOKEN)return false;
+  if(!detailResponse.ok||!detail||typeof detail!=='object')throw Error(detail?.error||('HTTP '+detailResponse.status));
+  if(!contResponse.ok||!cont||typeof cont!=='object')throw Error(cont?.error||('HTTP '+contResponse.status));
+  DETAIL=detail;REPORT=cont.report||null;
+  EDIT_REVISION++;
+  const local=force?null:loadDraftLocal(seg);
+  LEDGER=local||cont.ledger||{schema:'wumao-continuity/1.0',segment:seg,scene:'',objects:[],characters:[],shots:[]};
+  if(!LEDGER||Array.isArray(LEDGER)||typeof LEDGER!=='object'||LEDGER.segment!==seg)throw Error('台账格式无效或 segment 与当前段不一致');
+  LEDGER._selected=[];SEG=seg;DIRTY=!!local;
+  PROMPT_BASE=DETAIL?.prompt_txt||'';PROMPT_DIRTY=false;$('promptBox').value=PROMPT_BASE;
+  $('promptLocal').textContent='提示词与已读取文件版本一致。';$('ledgerLocal').textContent=local?'已恢复本地未保存台账；请继续编辑或保存。':'已读取服务端台账与权威报告。';
+  markDirty(DIRTY);renderAll();
+  $('titleSub').textContent=(MANIFEST?.title||'剧目')+' / '+seg+' / '+(LEDGER.scene||DETAIL?.title||'场景待补');
+  const ep=arr(MANIFEST?.episodes).find(e=>arr(e.segs).some(s=>s.id===seg));
+  if(ep)$('epSelect').value=ep.id;$('segSelect').value=seg;
+  $('segMeta').textContent=`时长 ${DETAIL?.duration||0}s ｜ 参考图 ${arr(DETAIL?.pictures).length} 张 ｜ 状态 ${REPORT?.status||'未校验'}`;
+  if(ep){try{const {data:md,response:mdResponse}=await api('/api/episode/'+encodeURIComponent(ep.id));if(token!==LOAD_TOKEN)return false;if(!mdResponse.ok)throw Error(md?.error||('HTTP '+mdResponse.status));$('scriptBox').textContent=md.markdown||'无剧本';}catch(e){if(token===LOAD_TOKEN)toast(errorText(e,'剧本读取失败：'),5000);}}
+  return true;
+}
+function ledgerForSave(){if(!LEDGER)throw Error('尚未读取台账');const copy=JSON.parse(JSON.stringify(LEDGER));delete copy._selected;delete copy._expected_shots;return copy;}
+function commitLedgerJSON(){
+  const ledger=JSON.parse($('ledgerJSON').value);
+  if(!ledger||Array.isArray(ledger)||typeof ledger!=='object')throw Error('台账必须为 JSON 对象');
+  if(ledger.segment!==SEG)throw Error('台账 segment 与当前段不一致：'+ledger.segment);
+  return ledger;
+}
 async function postLedger(compile){
-  if(BUSY)return;let body;
-  try{body={ledger:ledgerForSave(),compile:!!compile};}catch(e){toast('台账序列化失败：'+e.message);return;}
-  BUSY=true;
+  if(BUSY)return;
+  let body,seg,revision,promptDirty;
   try{
-    const r=await api('/api/continuity/'+encodeURIComponent(SEG),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(r.ok){REPORT=r.report||null;if(r.ledger){LEDGER=r.ledger;LEDGER._selected=[];markDirty(false);}
-      toast(compile?'已同步提示词；仅文本检查，成片未核验':'草稿已保存到服务端');renderAll();}
-    else toast('未通过：'+(r.error||JSON.stringify(r.report?.errors||[]).slice(0,200)));
-  }catch(e){toast('保存失败：'+e.message);}
-  finally{BUSY=false;}
+    seg=requireSeg();body={ledger:commitLedgerJSON(),compile:!!compile};revision=EDIT_REVISION;promptDirty=PROMPT_DIRTY;
+    if(compile&&PROMPT_DIRTY){toast('提示词有未保存改动，请先保存提示词，再校验并同步',5000);return;}
+  }catch(e){toast(errorText(e,'台账读取失败：'),5000);return;}
+  BUSY=true;syncDirtyState();
+  try{
+    const {data:r,response}=await api('/api/continuity/'+encodeURIComponent(seg),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r&&r.report)REPORT=r.report;
+    if(response.ok&&r.ok===true){
+      const newerEdit=EDIT_REVISION!==revision||promptDirty!==PROMPT_DIRTY;
+      if(newerEdit){
+        REPORT=null;invalidateReport('提交期间又有新编辑；服务端保存的是提交版本，当前改动须重新校验。');
+        saveDraftLocal();renderGate();renderKpis();syncDirtyState();
+        toast('服务端已保存提交版本；页面上的新改动仍保留为未保存。',5000);
+        return;
+      }
+      if(r.report)REPORT=r.report;
+      if(r.ledger){LEDGER=r.ledger;LEDGER._selected=[];syncFromLedger();markDirty(false);}
+      if(compile&&!promptDirty){
+        try{
+          const {data:detail,response:detailResponse}=await api('/api/segment/'+encodeURIComponent(seg));
+          if(!detailResponse.ok||!detail||typeof detail!=='object')throw Error(detail?.error||('HTTP '+detailResponse.status));
+          if(!hasUnsavedChanges()&&EDIT_REVISION===revision){DETAIL=detail;PROMPT_BASE=DETAIL?.prompt_txt||'';PROMPT_DIRTY=false;$('promptBox').value=PROMPT_BASE;$('promptLocal').textContent='提示词已与服务端同步。';}
+        }catch(e){toast('台账已保存，但提示词回读失败：'+e.message,5000);}
+      }
+      const changedAfterCommit=EDIT_REVISION!==revision||hasUnsavedChanges();
+      if(changedAfterCommit){
+        REPORT=null;invalidateReport('提交后又有新编辑，当前版本须重新校验。');saveDraftLocal();
+      }
+      renderAll();syncDirtyState();
+      toast(changedAfterCommit?'服务端已保存提交版本；页面上的新改动仍保留为未保存。':(compile?'已同步提示词；仅文本检查，成片未核验':'草稿已保存到服务端'),5000);
+    }else{
+      renderGate();syncDirtyState();
+      toast(errorText(new Error(r.error||('HTTP '+response.status)),compile?'校验未通过：':'保存失败：'),5000);
+    }
+  }catch(e){renderGate();toast(errorText(e,compile?'校验失败：':'保存失败：')+'；请保留当前改动后重试。',5000);}
+  finally{BUSY=false;syncDirtyState();}
 }
 function saveLedger(){postLedger(false);}
 function saveAndCompile(){postLedger(true);}
 async function savePrompt(){
-  const text=$('promptBox').value;
-  const r=await api('/api/segment/'+encodeURIComponent(SEG)+'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt_txt:text})});
-  toast(r.ok?'提示词已保存；台账哈希已失效，须重新校验':'保存失败');if(r.ok)loadSegment(SEG,true);
+  if(BUSY)return;
+  let seg,text,revision;
+  try{seg=requireSeg();text=$('promptBox').value;revision=EDIT_REVISION;}catch(e){toast(errorText(e,'提示词读取失败：'),5000);return;}
+  BUSY=true;syncDirtyState();
+  try{
+    const {data:r,response}=await api('/api/segment/'+encodeURIComponent(seg)+'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt_txt:text})});
+    if(!response.ok||r.ok!==true)throw Error(r.error||('HTTP '+response.status));
+    REPORT=null;
+    const {data:detail,response:detailResponse}=await api('/api/segment/'+encodeURIComponent(seg));
+    if(!detailResponse.ok||!detail||typeof detail!=='object')throw Error(detail?.error||('HTTP '+detailResponse.status));
+    DETAIL=detail;PROMPT_BASE=DETAIL?.prompt_txt||text;
+    if(EDIT_REVISION===revision&&$('promptBox').value===text){$('promptBox').value=PROMPT_BASE;PROMPT_DIRTY=false;}
+    else PROMPT_DIRTY=$('promptBox').value!==PROMPT_BASE;
+    invalidateReport('提示词已保存，台账哈希已失效；请重新校验并同步提示词。');
+    $('promptLocal').textContent=PROMPT_DIRTY?'提交版本已保存；后来的提示词改动仍未保存。':'提示词已保存；请重新校验并同步提示词。';
+    toast(PROMPT_DIRTY?'提交版本已保存；后来的提示词改动仍未保存。':'提示词已保存；台账哈希已失效，须重新校验',5000);renderAll();
+  }catch(e){toast(errorText(e,'提示词保存失败：')+'；未保存改动仍保留在页面。',5000);}
+  finally{BUSY=false;syncDirtyState();}
 }
 async function regenSegment(){
-  if(REPORT?.status!=='pass'){toast('质量门未通过，禁止生成');return;}
-  const r=await api('/api/segment/'+encodeURIComponent(SEG)+'/regen',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-  toast(r.ok?'已提交生成任务 '+r.job:'生成被拒绝：'+(r.error||''));
+  if(BUSY)return;
+  if(!canRegenerate()){toast('质量门未通过或缺少说话人绑定证据，禁止生成',5000);return;}
+  let seg;try{seg=requireSeg();}catch(e){toast(errorText(e,'无法生成：'),5000);return;}
+  BUSY=true;syncDirtyState();
+  try{
+    const {data:r,response}=await api('/api/segment/'+encodeURIComponent(seg)+'/regen',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(!response.ok||r.ok!==true)throw Error(r.error||('HTTP '+response.status));
+    toast('已提交生成任务 '+r.job);
+  }catch(e){toast(errorText(e,'生成被拒绝：'),5000);}
+  finally{BUSY=false;syncDirtyState();}
 }
 async function promote(){
-  const r=await api('/api/segment/'+encodeURIComponent(SEG)+'/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-  toast(r.ok?'已设为正式成片':'失败：'+(r.error||''));
+  if(BUSY)return;let seg;try{seg=requireSeg();}catch(e){toast(errorText(e,'无法提升版本：'),5000);return;}
+  if(!confirm('将当前重生成版本设为正式成片？此操作只改项目版本指向，不会自动生成或核验视频。继续？'))return;
+  BUSY=true;syncDirtyState();
+  try{
+    const {data:r,response}=await api('/api/segment/'+encodeURIComponent(seg)+'/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(!response.ok||r.ok!==true)throw Error(r.error||('HTTP '+response.status));
+    toast('已设为正式成片');
+  }catch(e){toast(errorText(e,'设为正式成片失败：'),5000);}
+  finally{BUSY=false;syncDirtyState();}
 }
-window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveLedger();}});
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();document.activeElement?.id==='promptBox'?savePrompt():saveLedger();}});
+window.addEventListener('beforeunload',e=>{if(hasUnsavedChanges()){e.preventDefault();e.returnValue='';}});
 const qs=new URLSearchParams(location.search);
 if(qs.get('seg'))SEG=qs.get('seg').toUpperCase();
 reloadAll().then(()=>{if(qs.get('selftest')==='1')runSelfTest();});
 
 /* 浏览器内自检：验证拖拽吸附、朝向、姿态、出入场、导出净化；不污染本地草稿 */
 function runSelfTest(){
-  const out=[],backup=JSON.parse(JSON.stringify(LEDGER));
+  if(BUSY)return;
+  const out=[],backup=JSON.parse(JSON.stringify(LEDGER)),reportBackup=REPORT,revisionBackup=EDIT_REVISION,dirtyBackup=DIRTY;
   const ok=(name,cond)=>out.push((cond?'PASS':'FAIL')+' '+name);
   try{
     const c=characters()[0],o=objects()[0];
@@ -659,10 +830,11 @@ function runSelfTest(){
       togglePresence(0,c.id);ok('移出开场',c.opening.presence===false);
       togglePresence(0,c.id);ok('拖回开场',c.opening.presence===true);
     }
-    ok('导出不含内部字段',!('_selected' in ledgerForSave()));
-    ok('质量门已读取',!!REPORT);
+    ok('导出不含内部字段',!('_selected' in ledgerForSave())&&!('_expected_shots' in ledgerForSave()));
+    ok('编辑后旧报告失效',REPORT===null);
+    ok('质量门可回读',!!reportBackup);
   }catch(e){out.push('FAIL 异常 '+e.message);}
-  LEDGER=backup;localStorage.removeItem(DRAFT_KEY());
+  LEDGER=backup;REPORT=reportBackup;EDIT_REVISION=revisionBackup;localStorage.removeItem(DRAFT_KEY());markDirty(dirtyBackup);renderAll();
   const box=document.createElement('pre');box.id='selftest';
   box.style.cssText='position:fixed;left:0;top:0;z-index:999;background:#fff;color:#000;padding:10px;font:12px monospace';
   box.textContent=out.join('\n');document.body.prepend(box);

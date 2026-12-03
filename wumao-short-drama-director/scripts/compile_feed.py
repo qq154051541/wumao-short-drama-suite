@@ -381,6 +381,9 @@ def self_test():
             [sys.executable, vp_script, tmp_path, "--model", "2.5"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
         assert r1.returncode == 0, f"validate_prompt failed on compiled feed: {r1.stdout}\n{r1.stderr}"
         # ★P9 修：旧断言只看 returncode==0，而 C17f/C33/C40d 全是 WARN ——
@@ -396,6 +399,9 @@ def self_test():
             [sys.executable, gc_script, tmp_path, "--model", "2.5"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
         assert r2.returncode == 0, f"gate_check failed on compiled feed: {r2.stdout}\n{r2.stderr}"
     finally:
